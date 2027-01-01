@@ -1,0 +1,87 @@
+name: Nexus - publicar web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nexus-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Localizar proyecto Flutter
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f pubspec.yaml && -f lib/main.dart ]]; then
+            project="$PWD"
+          elif [[ -f Nexus_RPG_Flutter/pubspec.yaml && -f Nexus_RPG_Flutter/lib/main.dart ]]; then
+            project="$PWD/Nexus_RPG_Flutter"
+          else
+            zip="$(find . -maxdepth 2 -type f -iname '*nexus*.zip' -print -quit)"
+            if [[ -z "$zip" ]]; then
+              echo "::error::No encuentro el proyecto Flutter ni el ZIP de Nexus."
+              exit 1
+            fi
+            target="$RUNNER_TEMP/nexus-source"
+            mkdir -p "$target"
+            unzip -q "$zip" -d "$target"
+            manifest="$(find "$target" -name pubspec.yaml -type f -print -quit)"
+            if [[ -z "$manifest" ]]; then
+              echo "::error::El ZIP no contiene pubspec.yaml."
+              exit 1
+            fi
+            project="$(dirname "$manifest")"
+          fi
+          test -f "$project/lib/main.dart"
+          echo "dir=$project" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+
+      - name: Preparar y compilar version web
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter config --enable-web
+          if [[ ! -f web/index.html ]]; then
+            flutter create --platforms=web --project-name=nexus_academia --no-pub .
+          fi
+          if [[ -f assets/icon.png ]]; then
+            cp assets/icon.png web/favicon.png
+          fi
+          flutter pub get
+          flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
+          test -s build/web/index.html
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir version web
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ steps.project.outputs.dir }}/build/web
+
+      - name: Publicar Nexus Academia
+        id: deployment
+        uses: actions/deploy-pages@v4
