@@ -79,6 +79,14 @@ jobs:
           flutter test test/house_test_test.dart
           flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
           test -s build/web/index.html
+          # Publicar un acceso separado para que una version en cache no oculte el test.
+          release_dir="$RUNNER_TEMP/nexus-web-root"
+          mv build/web "$release_dir"
+          flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/ceremonia/"
+          test -s build/web/index.html
+          mv build/web "$release_dir/ceremonia"
+          mv "$release_dir" build/web
+          test -s build/web/ceremonia/index.html
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5

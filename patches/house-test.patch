@@ -456,7 +456,7 @@ index 0000000..6b0ab56
 +  }
 +}
 diff --git a/lib/main.dart b/lib/main.dart
-index d992a16..34266ce 100644
+index d992a16..5069128 100644
 --- a/lib/main.dart
 +++ b/lib/main.dart
 @@ -1,6 +1,7 @@
@@ -467,7 +467,110 @@ index d992a16..34266ce 100644
  
  import 'game.dart';
  import 'storage.dart';
-@@ -862,6 +863,31 @@ class _NexusShellState extends State<NexusShell> {
+@@ -33,7 +34,13 @@ Future<void> main() async {
+     warning = 'No se pudo leer el progreso guardado. Puedes importar una copia desde Mi perfil.';
+   }
+   runApp(
+-    NexusApp(content: content, state: state, store: store, warning: warning),
++    NexusApp(
++      content: content,
++      state: state,
++      store: store,
++      warning: warning,
++      openHouseTest: Uri.base.queryParameters['ceremonia'] == '1',
++    ),
+   );
+ }
+ 
+@@ -43,6 +50,7 @@ class NexusApp extends StatelessWidget {
+   final ProgressStore store;
+   final String? warning;
+   final bool enableCinematicPlayback;
++  final bool openHouseTest;
+   const NexusApp({
+     super.key,
+     required this.content,
+@@ -50,6 +58,7 @@ class NexusApp extends StatelessWidget {
+     required this.store,
+     this.warning,
+     this.enableCinematicPlayback = true,
++    this.openHouseTest = false,
+   });
+ 
+   @override
+@@ -135,15 +144,23 @@ class NexusApp extends StatelessWidget {
+         ),
+       ),
+     ),
+-    home: NexusWelcome(
+-      enablePlayback: enableCinematicPlayback,
+-      child: NexusShell(
+-        content: content,
+-        startingState: state,
+-        store: store,
+-        warning: warning,
+-      ),
+-    ),
++    home: openHouseTest
++        ? NexusShell(
++            content: content,
++            startingState: state,
++            store: store,
++            warning: warning,
++            openHouseTest: true,
++          )
++        : NexusWelcome(
++            enablePlayback: enableCinematicPlayback,
++            child: NexusShell(
++              content: content,
++              startingState: state,
++              store: store,
++              warning: warning,
++            ),
++          ),
+   );
+ }
+ 
+@@ -178,12 +195,14 @@ class NexusShell extends StatefulWidget {
+   final GameState startingState;
+   final ProgressStore store;
+   final String? warning;
++  final bool openHouseTest;
+   const NexusShell({
+     super.key,
+     required this.content,
+     required this.startingState,
+     required this.store,
+     this.warning,
++    this.openHouseTest = false,
+   });
+   @override
+   State<NexusShell> createState() => _NexusShellState();
+@@ -204,6 +223,11 @@ class _NexusShellState extends State<NexusShell> {
+     cloudSync.restoreConfig().then((_) {
+       if(mounted) setState(() {});
+     });
++    if (widget.openHouseTest) {
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (mounted) beginHouseTest();
++      });
++    }
+   }
+   static const mainPages = ['inicio', 'clases', 'dragones', 'atlas'];
+ 
+@@ -708,6 +732,11 @@ class _NexusShellState extends State<NexusShell> {
+                                 : 'Continuar mi formación',
+                           ),
+                         ),
++                        FilledButton.tonalIcon(
++                          onPressed: beginHouseTest,
++                          icon: const Icon(Icons.auto_awesome),
++                          label: const Text('Test de selección de casas'),
++                        ),
+                         OutlinedButton(
+                           onPressed: () => go('atlas'),
+                           child: const Text('Explorar'),
+@@ -862,6 +891,31 @@ class _NexusShellState extends State<NexusShell> {
          'Seis caminos, seis afinidades. Descubre con cuál te identificas.',
          category: 'Casas de Nexus',
        ),
@@ -499,7 +602,7 @@ index d992a16..34266ce 100644
        grid(
          content.houses.map((h) {
            final color = houseColor(h);
-@@ -922,6 +948,15 @@ class _NexusShellState extends State<NexusShell> {
+@@ -922,6 +976,15 @@ class _NexusShellState extends State<NexusShell> {
        ),
      ],
    );
@@ -517,10 +620,10 @@ index d992a16..34266ce 100644
        'Elegir ${h.id}',
 diff --git a/test/house_test_test.dart b/test/house_test_test.dart
 new file mode 100644
-index 0000000..78af8af
+index 0000000..723ae8d
 --- /dev/null
 +++ b/test/house_test_test.dart
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,125 @@
 +import 'dart:io';
 +import 'dart:math';
 +
@@ -574,6 +677,37 @@ index 0000000..78af8af
 +    expect(state.xp, 240);
 +    expect(state.coins, 25);
 +    expect(state.completed, {'test'});
++  });
++
++  testWidgets('El test es visible en Inicio incluso con una casa elegida', (tester) async {
++    final state = GameState(name: 'Snake', houseId: 'Terraris', xp: 240);
++    final store = MemoryProgressStore();
++    await store.write(state.encode());
++    await tester.pumpWidget(NexusApp(content: content, state: state, store: store, enableCinematicPlayback: false));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Entrar a Nexus'));
++    await tester.pumpAndSettle();
++    final button = find.text('Test de selección de casas');
++    expect(button, findsOneWidget);
++    await tester.ensureVisible(button);
++    await tester.tap(button);
++    await tester.pumpAndSettle();
++    expect(find.text('Pregunta 1 de 20'), findsOneWidget);
++    expect(state.houseId, 'Terraris');
++    expect(state.xp, 240);
++  });
++
++  testWidgets('El enlace directo abre el test sin pasar por la bienvenida', (tester) async {
++    final state = GameState(name: 'Snake', houseId: 'Terraris', xp: 240);
++    final store = MemoryProgressStore();
++    await store.write(state.encode());
++    final original = store.value;
++    await tester.pumpWidget(NexusApp(content: content, state: state, store: store, openHouseTest: true, enableCinematicPlayback: false));
++    await tester.pumpAndSettle();
++    expect(find.text('Pregunta 1 de 20'), findsOneWidget);
++    expect(find.text('Entrar a Nexus'), findsNothing);
++    expect(state.houseId, 'Terraris');
++    expect(store.value, original);
 +  });
 +
 +  testWidgets('El resultado no cambia la partida hasta confirmar el juramento', (tester) async {
