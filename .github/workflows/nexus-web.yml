@@ -52,6 +52,11 @@ jobs:
           test -f "$project/lib/main.dart"
           echo "dir=$project" >> "$GITHUB_OUTPUT"
 
+      - name: Aplicar ceremonia de seleccion elemental
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
+
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -71,6 +76,7 @@ jobs:
             cp assets/icon.png web/favicon.png
           fi
           flutter pub get
+          flutter test test/house_test_test.dart
           flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
           test -s build/web/index.html
 

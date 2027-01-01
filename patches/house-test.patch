@@ -1,0 +1,617 @@
+diff --git a/lib/house_test.dart b/lib/house_test.dart
+new file mode 100644
+index 0000000..6b0ab56
+--- /dev/null
++++ b/lib/house_test.dart
+@@ -0,0 +1,451 @@
++import 'dart:math';
++
++import 'package:flutter/material.dart';
++
++import 'game.dart';
++
++/// The order here defines the hidden elemental affinity of each answer.
++const houseQuizIds = <String>[
++  'Aquarys', 'Terraris', 'Luminaris', 'Noctharis', 'Ignaris', 'Aerys',
++];
++
++class HouseQuestion {
++  final String prompt;
++  final List<String> options;
++  const HouseQuestion(this.prompt, this.options);
++}
++
++const houseQuestions = <HouseQuestion>[
++  HouseQuestion('Una puerta sellada aparece en el corredor. ¿Qué haces?', [
++    'Escucho lo que me transmite antes de tocarla.',
++    'Reviso sus cimientos y busco un mecanismo seguro.',
++    'Aviso a quienes podrían estar en peligro.',
++    'Investigo qué secreto protege y quién la ocultó.',
++    'Me atrevo a abrirla cuando llega el momento.',
++    'Busco otra entrada y pruebo una idea inesperada.',
++  ]),
++  HouseQuestion('¿Qué cualidad valoras más en un compañero?', [
++    'Que comprenda lo que siento sin juzgarme.',
++    'Que cumpla su palabra incluso en tiempos difíciles.',
++    'Que defienda lo correcto aunque nadie lo vea.',
++    'Que sea capaz de pensar por sí mismo.',
++    'Que tenga coraje para actuar cuando importa.',
++    'Que me sorprenda con ideas y aventuras.',
++  ]),
++  HouseQuestion('Tu primer hechizo sale mal. ¿Cómo reaccionas?', [
++    'Respiro, observo mis emociones y adapto el intento.',
++    'Practico con paciencia hasta dominar cada paso.',
++    'Pido consejo y comparto lo que he aprendido.',
++    'Analizo el fallo a solas hasta descubrir su origen.',
++    'Transformo la frustración en ganas de superarme.',
++    'Cambio por completo el método y experimento.',
++  ]),
++  HouseQuestion('Un compañero es acusado injustamente. ¿Qué decides?', [
++    'Le escucho primero para entender lo sucedido.',
++    'Me quedo a su lado sin importar las consecuencias.',
++    'Defiendo su inocencia y busco una solución justa.',
++    'Reúno pruebas antes de revelar lo que sé.',
++    'Me enfrento a quien le acusa sin fundamento.',
++    'Encuentro una forma creativa de aclarar el malentendido.',
++  ]),
++  HouseQuestion('Puedes elegir un lugar para estudiar en Nexus. ¿Cuál?', [
++    'Un rincón tranquilo donde pueda reflexionar.',
++    'Un jardín protegido donde todo crece lentamente.',
++    'Una sala luminosa donde compartir conocimientos.',
++    'Un archivo reservado lleno de enigmas.',
++    'La arena de entrenamiento, rodeada de energía.',
++    'Una torre abierta con vistas a nuevos horizontes.',
++  ]),
++  HouseQuestion('Una expedición se complica. ¿Cuál es tu prioridad?', [
++    'Calmar al grupo y adaptarnos a la situación.',
++    'Mantenernos juntos y asegurar nuestras provisiones.',
++    'Proteger a quien más necesita ayuda.',
++    'Descubrir la causa del problema sin llamar la atención.',
++    'Tomar la iniciativa para recuperar el control.',
++    'Improvisar una ruta alternativa cuanto antes.',
++  ]),
++  HouseQuestion('¿Qué te motiva a aprender magia?', [
++    'Comprender a los demás y a mí mismo.',
++    'Crear algo duradero y proteger lo que amo.',
++    'Usar mis conocimientos para hacer el bien.',
++    'Descubrir las verdades que otros no se atreven a buscar.',
++    'Superar mis límites y hacer realidad mis objetivos.',
++    'Explorar posibilidades que nadie ha imaginado.',
++  ]),
++  HouseQuestion('Cuando discutes con alguien, ¿qué haces normalmente?', [
++    'Intento entender sus emociones y encontrar un punto común.',
++    'Me mantengo firme y procuro resolver el problema.',
++    'Busco una solución honesta y equitativa.',
++    'Pienso bien mis palabras antes de responder.',
++    'Digo lo que pienso de frente y con convicción.',
++    'Cambio la perspectiva para romper el bloqueo.',
++  ]),
++  HouseQuestion('Un dragón desconocido se acerca a ti. ¿Cómo ganas su confianza?', [
++    'Percibo su estado de ánimo y respeto su ritmo.',
++    'Le ofrezco cuidados constantes y una presencia estable.',
++    'Le transmito seguridad con gestos abiertos.',
++    'Observo en silencio sus señales y comportamiento.',
++    'Muestro valentía sin intentar dominarlo.',
++    'Dejo que se acerque por curiosidad y a su manera.',
++  ]),
++  HouseQuestion('¿Qué papel sueles asumir en un grupo?', [
++    'Quien une a personas que piensan distinto.',
++    'Quien sostiene al equipo cuando hay dificultades.',
++    'Quien recuerda el propósito y los valores del grupo.',
++    'Quien planea y detecta riesgos que otros no ven.',
++    'Quien impulsa al equipo a dar el siguiente paso.',
++    'Quien aporta alternativas y nuevas ideas.',
++  ]),
++  HouseQuestion('Encuentras un libro de magia prohibida. ¿Qué te interesa primero?', [
++    'Comprender por qué sus lectores se sintieron atraídos por él.',
++    'Protegerlo hasta que pueda investigarse de forma segura.',
++    'Averiguar qué consecuencias tendría para otras personas.',
++    'Descifrar los símbolos y la verdad que esconden.',
++    'Saber qué límites de la magia pone a prueba.',
++    'Descubrir si propone un método completamente nuevo.',
++  ]),
++  HouseQuestion('¿Cómo prefieres resolver un reto especialmente difícil?', [
++    'Adaptándome paso a paso a lo que ocurra.',
++    'Con una estrategia paciente y constante.',
++    'Siguiendo un principio claro y buscando apoyo.',
++    'Concentrándome y estudiando cada detalle.',
++    'Entregándome al reto con toda mi determinación.',
++    'Probando muchas ideas hasta hallar la inesperada.',
++  ]),
++  HouseQuestion('Tras una jornada agotadora, ¿qué necesitas?', [
++    'Un momento íntimo para procesar mis emociones.',
++    'Volver a un lugar familiar y recuperar mi equilibrio.',
++    'Conversar con alguien que me devuelva la esperanza.',
++    'Silencio y privacidad para ordenar mis pensamientos.',
++    'Algo que reactive mi entusiasmo.',
++    'Moverme, despejarme y descubrir algo diferente.',
++  ]),
++  HouseQuestion('En un duelo amistoso, ¿qué estrategia escogerías?', [
++    'Adaptar mi defensa a los movimientos del rival.',
++    'Mantener una guardia sólida y esperar con paciencia.',
++    'Actuar con transparencia, precisión y juego limpio.',
++    'Estudiar los patrones del rival antes de sorprenderlo.',
++    'Tomar la iniciativa con decisión y disciplina.',
++    'Moverme rápido y variar mis tácticas.',
++  ]),
++  HouseQuestion('¿Qué te haría sentir orgullo al terminar tu formación?', [
++    'Haber aprendido a comprenderme y conectar con otros.',
++    'Haber construido vínculos y proyectos duraderos.',
++    'Haber inspirado confianza y defendido la verdad.',
++    'Haber descubierto un conocimiento profundo y propio.',
++    'Haber vencido mis miedos y alcanzado una gran meta.',
++    'Haber abierto caminos que antes no existían.',
++  ]),
++  HouseQuestion('Un cambio inesperado altera todos tus planes. ¿Qué haces?', [
++    'Acepto el cambio y busco una manera de fluir con él.',
++    'Conservo lo esencial y reconstruyo el plan.',
++    'Me pregunto cómo afectará a las personas implicadas.',
++    'Investigo qué lo provocó antes de decidir.',
++    'Me comprometo a convertirlo en una oportunidad.',
++    'Lo tomo como una ocasión para explorar otra dirección.',
++  ]),
++  HouseQuestion('¿Qué promesa te gustaría hacer al Consejo de Nexus?', [
++    'Escuchar incluso a quienes no saben pedir ayuda.',
++    'Ser fiel a quienes confían en mí.',
++    'No guardar silencio ante una injusticia.',
++    'No renunciar a buscar la verdad por mí mismo.',
++    'No dejar que el miedo decida mi futuro.',
++    'No permitir que la costumbre encierre mi imaginación.',
++  ]),
++  HouseQuestion('Si tuvieras que entregar un trabajo en equipo, ¿qué aportas?', [
++    'Conciliación y sensibilidad hacia cada integrante.',
++    'Organización, constancia y apoyo práctico.',
++    'Un objetivo compartido y claridad de ideas.',
++    'Investigación rigurosa y pensamiento crítico.',
++    'Motivación, iniciativa y energía.',
++    'Originalidad y flexibilidad cuando cambian los planes.',
++  ]),
++  HouseQuestion('¿Qué temes perder más?', [
++    'Mi capacidad de comprender y conectar.',
++    'Mis raíces y la confianza de los míos.',
++    'Mis principios y mi esperanza.',
++    'Mi autonomía y mi propia verdad.',
++    'Mi voluntad de luchar por lo que deseo.',
++    'Mi libertad para elegir y descubrir.',
++  ]),
++  HouseQuestion('Ante el Umbral de los Seis, ¿qué deseas del futuro?', [
++    'Aprender a crecer con cada cambio de la vida.',
++    'Convertirme en una presencia fuerte y fiable.',
++    'Ser una guía para otros en momentos de incertidumbre.',
++    'Comprender aquello que todavía permanece oculto.',
++    'Transformar mis sueños en acciones valientes.',
++    'Recorrer mi propio camino hacia lo desconocido.',
++  ]),
++];
++
++const _tieValues = <String>[
++  'Comprensión y adaptación', 'Constancia y lealtad',
++  'Justicia y esperanza', 'Independencia y profundidad',
++  'Valentía y determinación', 'Libertad e ingenio',
++];
++
++/// A session stores original option indices, so shuffling never changes scores.
++class HouseQuizSession {
++  final List<List<int>> order;
++  final List<int?> answers;
++  HouseQuizSession({Random? random})
++    : order = List.generate(houseQuestions.length, (_) {
++        final indices = List<int>.generate(houseQuizIds.length, (i) => i);
++        return indices..shuffle(random);
++      }),
++      answers = List<int?>.filled(houseQuestions.length, null);
++
++  bool get complete => answers.every((answer) => answer != null);
++  List<int> get scores {
++    final result = List<int>.filled(houseQuizIds.length, 0);
++    for (final answer in answers) {
++      if (answer != null) result[answer]++;
++    }
++    return result;
++  }
++  List<int> get leaders {
++    final values = scores;
++    final highest = values.reduce(max);
++    return [for (var i = 0; i < values.length; i++) if (values[i] == highest) i];
++  }
++  List<int> secondary(int winner) {
++    final values = scores;
++    final highest = [for (var i = 0; i < values.length; i++) if (i != winner) values[i]].reduce(max);
++    if (highest == 0) return [];
++    return [for (var i = 0; i < values.length; i++) if (i != winner && values[i] == highest) i];
++  }
++}
++
++class HouseSelectionTest extends StatefulWidget {
++  final GameContent content;
++  final String? currentHouseId;
++  const HouseSelectionTest({super.key, required this.content, this.currentHouseId});
++  @override
++  State<HouseSelectionTest> createState() => _HouseSelectionTestState();
++}
++
++class _HouseSelectionTestState extends State<HouseSelectionTest> {
++  HouseQuizSession session = HouseQuizSession();
++  final ScrollController scroll = ScrollController();
++  int step = 0;
++  int? winner;
++  bool tie = false;
++
++  static const _gold = Color(0xFFD4B77A);
++  static const _ink = Color(0xFF0E1714);
++  static const _panel = Color(0xFF192923);
++  static const _border = Color(0xFF344A40);
++  static const _cream = Color(0xFFF4EDDA);
++  static const _muted = Color(0xFFAEBCB2);
++
++  @override
++  void dispose() {
++    scroll.dispose();
++    super.dispose();
++  }
++  void toTop() {
++    if (scroll.hasClients) scroll.jumpTo(0);
++  }
++  void next() {
++    if (session.answers[step] == null) return;
++    setState(() {
++      if (step < houseQuestions.length - 1) {
++        step++;
++      } else if (session.complete) {
++        final leaders = session.leaders;
++        if (leaders.length == 1) {
++          winner = leaders.single;
++        } else {
++          tie = true;
++        }
++      }
++    });
++    toTop();
++  }
++  void previous() {
++    setState(() {
++      if (tie || winner != null) {
++        tie = false;
++        winner = null;
++      } else if (step > 0) {
++        step--;
++      }
++    });
++    toTop();
++  }
++  void restart() {
++    setState(() {
++      session = HouseQuizSession();
++      step = 0;
++      winner = null;
++      tie = false;
++    });
++    toTop();
++  }
++  Future<void> exit() async {
++    if (winner != null || session.answers.every((a) => a == null)) {
++      Navigator.of(context).pop();
++      return;
++    }
++    final leave = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
++      title: const Text('¿Abandonar la ceremonia?'),
++      content: const Text('Las respuestas de esta sesión se perderán. Tu partida y tu casa actual no cambiarán.'),
++      actions: [
++        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Continuar')),
++        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salir')),
++      ],
++    ));
++    if (leave == true && mounted) Navigator.of(context).pop();
++  }
++
++  @override
++  Widget build(BuildContext context) => Scaffold(
++    appBar: AppBar(
++      title: const Text('Ceremonia de los Seis'),
++      leading: IconButton(icon: const Icon(Icons.close), tooltip: 'Salir del test', onPressed: exit),
++    ),
++    body: SafeArea(
++      child: Center(
++        child: ConstrainedBox(
++          constraints: const BoxConstraints(maxWidth: 720),
++          child: SingleChildScrollView(
++            controller: scroll,
++            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
++            child: winner != null ? resultView(winner!) : tie ? tieView() : questionView(),
++          ),
++        ),
++      ),
++    ),
++  );
++
++  Widget heading(String title, String subtitle) => Column(
++    crossAxisAlignment: CrossAxisAlignment.start,
++    children: [
++      Text(title, style: const TextStyle(fontSize: 27, height: 1.18, fontWeight: FontWeight.w600, color: _cream)),
++      const SizedBox(height: 8),
++      Text(subtitle, style: const TextStyle(color: _muted, height: 1.5)),
++    ],
++  );
++
++  Widget answerTile(String label, {required bool selected, required VoidCallback onTap}) => Padding(
++    padding: const EdgeInsets.only(bottom: 9),
++    child: Material(
++      color: selected ? _gold.withValues(alpha: .13) : _panel,
++      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13), side: BorderSide(color: selected ? _gold : _border, width: selected ? 1.5 : 1)),
++      child: InkWell(
++        borderRadius: BorderRadius.circular(13),
++        onTap: onTap,
++        child: Semantics(
++          selected: selected,
++          button: true,
++          child: Padding(
++            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
++            child: Row(children: [
++              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: selected ? _gold : _muted, size: 23),
++              const SizedBox(width: 12),
++              Expanded(child: Text(label, style: const TextStyle(color: _cream, fontSize: 15, height: 1.4))),
++            ]),
++          ),
++        ),
++      ),
++    ),
++  );
++
++  Widget questionView() {
++    final question = houseQuestions[step];
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        Row(children: [
++          const Icon(Icons.auto_awesome_outlined, color: _gold),
++          const SizedBox(width: 8),
++          Expanded(child: Text('Pregunta ${step + 1} de ${houseQuestions.length}', style: const TextStyle(color: _gold, fontWeight: FontWeight.w600))),
++          Text('${session.answers.where((a) => a != null).length}/${houseQuestions.length}', style: const TextStyle(color: _muted)),
++        ]),
++        const SizedBox(height: 12),
++        ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: session.answers.where((a) => a != null).length / houseQuestions.length, minHeight: 8, color: _gold, backgroundColor: _border)),
++        const SizedBox(height: 25),
++        heading(question.prompt, 'Elige la respuesta que más te represente. No hay respuestas correctas o incorrectas.'),
++        const SizedBox(height: 22),
++        for (final index in session.order[step]) answerTile(question.options[index], selected: session.answers[step] == index, onTap: () => setState(() => session.answers[step] = index)),
++        const SizedBox(height: 14),
++        Row(children: [
++          if (step > 0) ...[
++            OutlinedButton(onPressed: previous, child: const Text('Anterior')),
++            const SizedBox(width: 10),
++          ],
++          Expanded(child: FilledButton(onPressed: session.answers[step] == null ? null : next, child: Text(step == houseQuestions.length - 1 ? 'Revelar mi afinidad' : 'Siguiente'))),
++        ]),
++      ],
++    );
++  }
++
++  Widget tieView() => Column(
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      const Icon(Icons.auto_awesome, size: 50, color: _gold),
++      const SizedBox(height: 18),
++      heading('Los elementos están en equilibrio', 'Dos o más afinidades tienen la misma fuerza. Elige la cualidad que mejor describe tu esencia.'),
++      const SizedBox(height: 22),
++      for (final index in session.order.last.where(session.leaders.contains))
++        answerTile(_tieValues[index], selected: false, onTap: () {
++          setState(() { winner = index; tie = false; });
++          toTop();
++        }),
++      const SizedBox(height: 12),
++      OutlinedButton(onPressed: previous, child: const Text('Revisar última respuesta')),
++    ],
++  );
++
++  Widget resultView(int index) {
++    final house = widget.content.house(houseQuizIds[index]);
++    if (house == null) return const Text('No se pudo encontrar la casa en el registro de Nexus.');
++    final color = Color(int.tryParse(house.color.replaceFirst('#', 'FF'), radix: 16) ?? 0xFFD4B77A);
++    final secondary = session.secondary(index).map((i) => widget.content.house(houseQuizIds[i])?.id ?? houseQuizIds[i]).join(' · ');
++    final changing = widget.currentHouseId != null && widget.currentHouseId != house.id;
++    final same = widget.currentHouseId == house.id;
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        Container(
++          padding: const EdgeInsets.all(24),
++          decoration: BoxDecoration(
++            border: Border.all(color: color.withValues(alpha: .7)),
++            borderRadius: BorderRadius.circular(20),
++            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: .18), _ink]),
++          ),
++          child: Column(children: [
++            Text('LA CEREMONIA HA CONCLUIDO', textAlign: TextAlign.center, style: TextStyle(color: color, letterSpacing: 1.5, fontSize: 12, fontWeight: FontWeight.w700)),
++            const SizedBox(height: 24),
++            CircleAvatar(radius: 56, backgroundColor: color.withValues(alpha: .14), child: Text(house.icon, style: TextStyle(color: color, fontSize: 50))),
++            const SizedBox(height: 18),
++            Text(house.id, textAlign: TextAlign.center, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: _cream)),
++            Text('Casa de ${house.element}', style: TextStyle(fontSize: 18, color: color)),
++            const SizedBox(height: 15),
++            Text(house.description, textAlign: TextAlign.center, style: const TextStyle(color: _cream, height: 1.5)),
++            if (secondary.isNotEmpty) ...[
++              const SizedBox(height: 24),
++              const Text('Afinidad secundaria', style: TextStyle(color: _muted)),
++              const SizedBox(height: 5),
++              Text(secondary, textAlign: TextAlign.center, style: const TextStyle(color: _cream, fontSize: 16, fontWeight: FontWeight.w600)),
++            ],
++          ]),
++        ),
++        const SizedBox(height: 20),
++        if (changing) ...[
++          Text('Actualmente perteneces a ${widget.currentHouseId}. Si confirmas, cambiará tu casa; no se borrará tu avance.', style: const TextStyle(color: _muted, height: 1.45)),
++          const SizedBox(height: 14),
++        ],
++        if (same) ...[
++          const Text('La ceremonia confirma que ya perteneces a esta casa.', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
++          const SizedBox(height: 14),
++        ],
++        FilledButton(onPressed: () => Navigator.of(context).pop(house), child: Text(same ? 'Volver a mi casa' : 'Confirmar juramento a ${house.id}')),
++        const SizedBox(height: 10),
++        OutlinedButton(onPressed: restart, child: const Text('Repetir el test')),
++        const SizedBox(height: 10),
++        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Volver sin cambiar mi casa')),
++      ],
++    );
++  }
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index d992a16..34266ce 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'welcome.dart';
++import 'house_test.dart';
+ 
+ import 'game.dart';
+ import 'storage.dart';
+@@ -862,6 +863,31 @@ class _NexusShellState extends State<NexusShell> {
+         'Seis caminos, seis afinidades. Descubre con cuál te identificas.',
+         category: 'Casas de Nexus',
+       ),
++      surface(
++        Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            symbol(Icons.auto_awesome_outlined, gold, size: 53),
++            gap(14),
++            headline('Ceremonia de los Seis', size: 26),
++            gap(8),
++            const Text('Responde 20 preguntas para descubrir tu afinidad elemental. El resultado solo cambiará tu casa si confirmas el juramento.'),
++            gap(16),
++            SizedBox(
++              width: double.infinity,
++              child: FilledButton.icon(
++                onPressed: beginHouseTest,
++                icon: const Icon(Icons.auto_awesome),
++                label: Text(state.houseId == null ? 'Iniciar test de afinidad' : 'Hacer test de afinidad'),
++              ),
++            ),
++          ],
++        ),
++        accent: gold.withValues(alpha: .6),
++      ),
++      gap(20),
++      section('Explorar y elegir casas'),
++      gap(10),
+       grid(
+         content.houses.map((h) {
+           final color = houseColor(h);
+@@ -922,6 +948,15 @@ class _NexusShellState extends State<NexusShell> {
+       ),
+     ],
+   );
++  Future<void> beginHouseTest() async {
++    final house = await Navigator.of(context).push<House>(
++      MaterialPageRoute<House>(
++        builder: (_) => HouseSelectionTest(content: content, currentHouseId: state.houseId),
++      ),
++    );
++    if (house != null && mounted) commit(state.selectHouse(house));
++  }
++
+   Future<void> chooseHouse(House h) async {
+     final yes = await confirm(
+       'Elegir ${h.id}',
+diff --git a/test/house_test_test.dart b/test/house_test_test.dart
+new file mode 100644
+index 0000000..78af8af
+--- /dev/null
++++ b/test/house_test_test.dart
+@@ -0,0 +1,94 @@
++import 'dart:io';
++import 'dart:math';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nexus_academia/game.dart';
++import 'package:nexus_academia/house_test.dart';
++import 'package:nexus_academia/main.dart';
++import 'package:nexus_academia/storage.dart';
++
++void main() {
++  final content = GameContent.decode(File('assets/content.json').readAsStringSync());
++
++  test('Las veinte preguntas contienen las seis casas oficiales', () {
++    expect(houseQuestions.length, 20);
++    expect(houseQuizIds.toSet(), content.houses.map((h) => h.id).toSet());
++    for (final q in houseQuestions) {
++      expect(q.options.length, houseQuizIds.length);
++      expect(q.options.toSet().length, houseQuizIds.length);
++    }
++  });
++
++  test('Todas las casas pueden ganar y se cuentan los índices originales', () {
++    for (var i = 0; i < houseQuizIds.length; i++) {
++      final session = HouseQuizSession(random: Random(17));
++      for (var question = 0; question < houseQuestions.length; question++) {
++        expect(session.order[question].toSet(), {0, 1, 2, 3, 4, 5});
++        session.answers[question] = session.order[question].firstWhere((option) => option == i);
++      }
++      expect(session.complete, isTrue);
++      expect(session.leaders, [i]);
++      expect(session.scores[i], 20);
++      expect(session.secondary(i), isEmpty);
++    }
++  });
++
++  test('Los empates y las afinidades secundarias se identifican', () {
++    final session = HouseQuizSession(random: Random(7));
++    for (var i = 0; i < houseQuestions.length; i++) {
++      session.answers[i] = i % 2;
++    }
++    expect(session.leaders, [0, 1]);
++    expect(session.secondary(0), [1]);
++    expect(session.secondary(1), [0]);
++  });
++
++  test('Cambiar la casa conserva el progreso y las afinidades existentes', () {
++    final state = GameState(name: 'Snake', houseId: 'Terraris', element: 'Tierra', xp: 240, coins: 25, completed: {'test'});
++    state.selectHouse(content.house('Ignaris')!);
++    expect(state.houseId, 'Ignaris');
++    expect(state.element, 'Tierra');
++    expect(state.xp, 240);
++    expect(state.coins, 25);
++    expect(state.completed, {'test'});
++  });
++
++  testWidgets('El resultado no cambia la partida hasta confirmar el juramento', (tester) async {
++    final state = GameState(name: 'Snake', xp: 240, coins: 25);
++    final store = MemoryProgressStore();
++    await store.write(state.encode());
++    final original = store.value;
++    await tester.pumpWidget(NexusApp(content: content, state: state, store: store, enableCinematicPlayback: false));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Entrar a Nexus'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Elegir mi casa'));
++    await tester.pumpAndSettle();
++    final start = find.text('Iniciar test de afinidad');
++    await tester.ensureVisible(start);
++    await tester.tap(start);
++    await tester.pumpAndSettle();
++    for (var i = 0; i < houseQuestions.length; i++) {
++      final answer = find.text(houseQuestions[i].options[4]);
++      await tester.ensureVisible(answer);
++      await tester.tap(answer);
++      await tester.pumpAndSettle();
++      final next = find.text(i == houseQuestions.length - 1 ? 'Revelar mi afinidad' : 'Siguiente');
++      await tester.ensureVisible(next);
++      await tester.tap(next);
++      await tester.pumpAndSettle();
++    }
++    expect(find.text('Casa de Fuego'), findsOneWidget);
++    expect(state.houseId, isNull);
++    expect(store.value, original);
++    final confirm = find.text('Confirmar juramento a Ignaris');
++    await tester.ensureVisible(confirm);
++    await tester.tap(confirm);
++    await tester.pumpAndSettle();
++    expect(state.houseId, 'Ignaris');
++    expect(state.element, 'Fuego');
++    expect(state.xp, 240);
++    expect(state.coins, 25);
++    expect(GameState.decode(store.value!, content).houseId, 'Ignaris');
++  });
++}
