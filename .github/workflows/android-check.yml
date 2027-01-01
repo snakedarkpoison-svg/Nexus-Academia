@@ -1,0 +1,42 @@
+name: Nexus - validar Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir Nexus
+        run: |
+          unzip -o Nexus_Academia_Android.zip
+          chmod +x Nexus_RPG_Flutter/android/gradlew
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+
+      - name: Compilar Nexus
+        working-directory: Nexus_RPG_Flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus-APK
+          path: Nexus_RPG_Flutter/build/app/outputs/flutter-apk/app-debug.apk
