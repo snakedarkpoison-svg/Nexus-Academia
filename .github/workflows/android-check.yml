@@ -23,6 +23,15 @@ jobs:
         working-directory: Nexus_RPG_Flutter
         run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
 
+      - name: Incorporar eclosión de Ignaris
+        working-directory: Nexus_RPG_Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/ignaris-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_eclosion.mp4" assets/Nexus_Ignaris_eclosion.mp4
+          test -s assets/Nexus_Ignaris_eclosion.mp4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

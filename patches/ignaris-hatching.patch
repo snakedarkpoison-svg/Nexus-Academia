@@ -1,0 +1,286 @@
+diff --git a/lib/expansion_views.dart b/lib/expansion_views.dart
+index e295e4c..d8a138d 100644
+--- a/lib/expansion_views.dart
++++ b/lib/expansion_views.dart
+@@ -28,7 +28,7 @@ class ExpansionViews {
+       if(egg!=null) card('Huevo de ${egg.name}',egg.description,[
+         h.meter('Incubación',a.eggWarmth,color:gold),gap(12),
+         if(a.eggWarmth<100) button('Mantener temperatura (+25%)',()=>act(s.incubate()))
+-        else button('Eclosionar y poner nombre',() async {final name=await h.askText('Nombre de tu cría','Nombre','',40);if(name!=null&&h.mounted)act(s.hatch(name));}),
++        else button('Eclosionar y poner nombre',() => hatchEgg(egg)),
+       ],icon:Icons.egg_outlined)
+       else card('Nido disponible','Adopta un huevo por 25 monedas o cría dos adultos de la misma especie con vínculo suficiente.',[
+         group(c.kinds.map((kind)=>button('${kind.name} · 25',s.coins>=25&&a.nursery.length<12?()=>act(s.acquireEgg(kind)):null)).toList()),
+@@ -43,6 +43,24 @@ class ExpansionViews {
+       ],icon:Icons.pets_outlined,accent:h.elementColor(c.kind(baby.dragon.type)?.element??''))).toList()),
+     ]);
+   }
++  Future<void> hatchEgg(DragonKind egg) async {
++    final original = s;
++    if (a.eggKind != egg.id || a.eggWarmth < 100 || a.nursery.length >= 12) return;
++    final asset = hatchingAssetFor(egg.element);
++    if (asset != null) {
++      final proceed = await showDialog<bool>(
++        context: h.context,
++        barrierDismissible: false,
++        builder: (_) => HatchingDialog(asset: asset),
++      );
++      if (proceed != true || !h.mounted) return;
++    }
++    if (!h.mounted || !identical(s, original) || a.eggKind != egg.id) return;
++    final name = await h.askText('Nombre de tu cría','Nombre','',40);
++    if (name != null && h.mounted && identical(s, original) && a.eggKind == egg.id) {
++      act(s.hatch(name));
++    }
++  }
+   Widget campus() {
+     final loc=zones.firstWhere((z)=>z.id==a.location,orElse:()=>zones.first);
+     return page('Explora Nexus','Elige un destino del mapa esquemático. Las zonas nuevas otorgan experiencia y recursos; algunas requieren más nivel.',[
+diff --git a/lib/hatching.dart b/lib/hatching.dart
+new file mode 100644
+index 0000000..7b9c417
+--- /dev/null
++++ b/lib/hatching.dart
+@@ -0,0 +1,180 @@
++import 'package:flutter/material.dart';
++import 'package:video_player/video_player.dart';
++
++/// Only species with a matching cinematic are assigned a video.
++String? hatchingAssetFor(String element) => const {
++  'Fuego': 'assets/Nexus_Ignaris_eclosion.mp4',
++}[element];
++
++class HatchingDialog extends StatefulWidget {
++  final String asset;
++  final bool enablePlayback;
++
++  const HatchingDialog({
++    super.key,
++    required this.asset,
++    this.enablePlayback = true,
++  });
++
++  @override
++  State<HatchingDialog> createState() => _HatchingDialogState();
++}
++
++class _HatchingDialogState extends State<HatchingDialog> {
++  VideoPlayerController? _controller;
++  bool _ready = false;
++  bool _failed = false;
++  bool _done = false;
++  bool _playing = false;
++  bool _sound = false;
++  bool _closing = false;
++
++  @override
++  void initState() {
++    super.initState();
++    if (widget.enablePlayback) {
++      _initialize();
++    } else {
++      _done = true;
++    }
++  }
++
++  Future<void> _initialize() async {
++    final controller = VideoPlayerController.asset(widget.asset);
++    _controller = controller;
++    try {
++      await controller.initialize().timeout(const Duration(seconds: 15));
++      if (!mounted || _closing) return;
++      await controller.setLooping(false);
++      if (!mounted || _closing) return;
++      await controller.setVolume(0);
++      if (!mounted || _closing) return;
++      controller.addListener(_onVideoChanged);
++      setState(() => _ready = true);
++      // Browsers allow muted autoplay more often than audible playback.
++      // A manual play button remains available when autoplay is blocked.
++      if (!MediaQuery.disableAnimationsOf(context)) {
++        await _play();
++      }
++    } catch (_) {
++      if (mounted && !_closing) setState(() => _failed = true);
++    }
++  }
++
++  void _onVideoChanged() {
++    if (!mounted || _closing) return;
++    final value = _controller!.value;
++    final done = value.isCompleted;
++    if (_failed != value.hasError || _done != done || _playing != value.isPlaying) {
++      setState(() {
++        _failed = value.hasError;
++        _done = done;
++        _playing = value.isPlaying;
++      });
++    }
++  }
++
++  Future<void> _play() async {
++    final controller = _controller;
++    if (!_ready || _failed || _closing || controller == null) return;
++    try {
++      await controller.play();
++    } catch (_) {
++      // The player can still try playback manually or skip the video.
++      if (mounted && !_closing) setState(() => _playing = false);
++    }
++  }
++
++  Future<void> _toggleSound() async {
++    final controller = _controller;
++    if (controller == null || _closing) return;
++    try {
++      await controller.setVolume(_sound ? 0 : 1);
++      if (mounted && !_closing) setState(() => _sound = !_sound);
++    } catch (_) {
++      // Sound is optional; the naming step must remain accessible.
++    }
++  }
++
++  void _continue() {
++    if (_closing) return;
++    _closing = true;
++    Navigator.of(context).pop(true);
++  }
++
++  @override
++  void dispose() {
++    _closing = true;
++    final controller = _controller;
++    if (controller != null) {
++      controller.removeListener(_onVideoChanged);
++      controller.dispose();
++    }
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) => AlertDialog(
++    title: const Text('Ignaris · La eclosión'),
++    content: SizedBox(
++      width: 540,
++      child: SingleChildScrollView(
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            if (_ready && !_failed)
++              ClipRRect(
++                borderRadius: BorderRadius.circular(12),
++                child: ColoredBox(
++                  color: Colors.black,
++                  child: AspectRatio(
++                    aspectRatio: _controller!.value.aspectRatio,
++                    child: VideoPlayer(_controller!),
++                  ),
++                ),
++              )
++            else if (_failed)
++              const Text('No se pudo reproducir la cinemática. Puedes continuar con la eclosión.')
++            else if (!_done)
++              const Padding(
++                padding: EdgeInsets.all(24),
++                child: CircularProgressIndicator(),
++              ),
++            const SizedBox(height: 12),
++            Text(_done
++                ? 'El fuego ha despertado. Vuestro vínculo acaba de comenzar.'
++                : 'Tu huevo está listo. El fuego está a punto de despertar.'),
++            if (_ready && !_failed && !_done)
++              Wrap(
++                alignment: WrapAlignment.center,
++                spacing: 8,
++                children: [
++                  if (!_playing)
++                    TextButton.icon(
++                      onPressed: _play,
++                      icon: const Icon(Icons.play_arrow),
++                      label: const Text('Reproducir'),
++                    ),
++                  TextButton.icon(
++                    onPressed: _toggleSound,
++                    icon: Icon(_sound ? Icons.volume_up : Icons.volume_off),
++                    label: Text(_sound ? 'Silenciar' : 'Activar sonido'),
++                  ),
++                ],
++              ),
++          ],
++        ),
++      ),
++    ),
++    actions: [
++      TextButton(
++        onPressed: () => Navigator.of(context).pop(false),
++        child: const Text('Cancelar'),
++      ),
++      FilledButton(
++        onPressed: _continue,
++        child: Text(_done || _failed ? 'Poner nombre' : 'Saltar y poner nombre'),
++      ),
++    ],
++  );
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index 5069128..5c5c43a 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'welcome.dart';
++import 'hatching.dart';
+ import 'house_test.dart';
+ 
+ import 'game.dart';
+diff --git a/pubspec.yaml b/pubspec.yaml
+index c5d58d0..94737ac 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -25,3 +25,4 @@ flutter:
+     - assets/icon.png
+     - assets/nexus-bienvenida.mp4
+     - assets/nexus-bienvenida.jpg
++    - assets/Nexus_Ignaris_eclosion.mp4
+diff --git a/test/hatching_test.dart b/test/hatching_test.dart
+new file mode 100644
+index 0000000..0421aaa
+--- /dev/null
++++ b/test/hatching_test.dart
+@@ -0,0 +1,35 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nexus_academia/hatching.dart';
++
++void main() {
++  test('El vídeo de Ignaris solo se reproduce para Fuego', () {
++    expect(hatchingAssetFor('Fuego'), 'assets/Nexus_Ignaris_eclosion.mp4');
++    for (final element in ['Tierra', 'Agua', 'Aire', 'Luz', 'Oscuridad', 'Éter']) {
++      expect(hatchingAssetFor(element), isNull);
++    }
++  });
++
++  testWidgets('La cinemática permite continuar al nombre sin reproducir', (tester) async {
++    bool? result;
++    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
++      TextButton(onPressed: () async {
++        result = await showDialog<bool>(context: context,
++          builder: (_) => const HatchingDialog(
++            asset: 'assets/Nexus_Ignaris_eclosion.mp4',
++            enablePlayback: false,
++          ));
++      }, child: const Text('Abrir')))));
++    await tester.tap(find.text('Abrir'));
++    await tester.pumpAndSettle();
++    expect(find.text('Ignaris · La eclosión'), findsOneWidget);
++    await tester.tap(find.text('Poner nombre'));
++    await tester.pumpAndSettle();
++    expect(result, isTrue);
++    await tester.tap(find.text('Abrir'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Cancelar'));
++    await tester.pumpAndSettle();
++    expect(result, isFalse);
++  });
++}
