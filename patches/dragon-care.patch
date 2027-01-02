@@ -1,0 +1,244 @@
+diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
+index 3414f56..770b31d 100644
+--- a/lib/dragon_idle.dart
++++ b/lib/dragon_idle.dart
+@@ -16,14 +16,32 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
+ 
+ DragonIdleMedia? dragonIdleMediaFor(String element) => dragonIdleMedia[element];
+ 
++/// Care scenes are selected independently of the resting scene.
++const dragonCareMedia = <String, Map<String, DragonIdleMedia>>{
++  'Fuego': {
++    'pet': DragonIdleMedia(
++      'assets/Nexus_Ignaris_acariciar.mp4',
++      'assets/Nexus_Ignaris_acariciar.jpg',
++    ),
++  },
++};
++
++DragonIdleMedia? dragonCareMediaFor(String element, String action) =>
++    dragonCareMedia[element]?[action];
++
++
+ class DragonIdleView extends StatefulWidget {
+   final DragonIdleMedia media;
+   final bool enablePlayback;
++  final bool looping;
++  final VoidCallback? onCompleted;
+ 
+   const DragonIdleView({
+     super.key,
+     required this.media,
+     this.enablePlayback = true,
++    this.looping = true,
++    this.onCompleted,
+   });
+ 
+   @override
+@@ -40,6 +58,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+   bool _sound = false;
+   bool _wantPlay = false;
+   bool _foreground = true;
++  bool _completionReported = false;
+ 
+   @override
+   void initState() {
+@@ -63,7 +82,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+     try {
+       await controller.initialize().timeout(const Duration(seconds: 15));
+       if (!mounted) return;
+-      await controller.setLooping(true);
++      await controller.setLooping(widget.looping);
+       if (!mounted) return;
+       await controller.setVolume(0);
+       if (!mounted) return;
+@@ -84,6 +103,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
+         _playing = value.isPlaying;
+       });
+     }
++    if (!widget.looping && value.isCompleted && !_completionReported) {
++      _completionReported = true;
++      _wantPlay = false;
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (mounted) widget.onCompleted?.call();
++      });
++    }
+   }
+ 
+   Future<void> _play() async {
+@@ -203,3 +229,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
+     );
+   }
+ }
++
++
++/// A one-shot care scene; it never changes the game state.
++class DragonCareDialog extends StatelessWidget {
++  final DragonIdleMedia media;
++  final String title;
++  final String message;
++  final bool enablePlayback;
++
++  const DragonCareDialog({
++    super.key,
++    required this.media,
++    required this.title,
++    required this.message,
++    this.enablePlayback = true,
++  });
++
++  @override
++  Widget build(BuildContext context) => AlertDialog(
++    title: Text(title),
++    content: SizedBox(
++      width: 720,
++      child: SingleChildScrollView(
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            DragonIdleView(
++              media: media,
++              looping: false,
++              enablePlayback: enablePlayback,
++              onCompleted: () {
++                if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
++                  Navigator.of(context).pop();
++                }
++              },
++            ),
++            const SizedBox(height: 12),
++            Text(message),
++          ],
++        ),
++      ),
++    ),
++    actions: [
++      FilledButton.tonal(
++        onPressed: () => Navigator.of(context).pop(),
++        child: const Text('Volver a mi dragón'),
++      ),
++    ],
++  );
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index b2848d4..56e02b6 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -215,6 +215,7 @@ class _NexusShellState extends State<NexusShell> {
+   late String? storageWarning = widget.warning;
+   GameContent get content => widget.content;
+   String page = 'inicio';
++  bool _dragonCarePlaying = false;
+   String missionFilter = 'Todas', archiveFilter = 'Todos', archiveQuery = '';
+   final scaffoldKey = GlobalKey<ScaffoldState>();
+   Future<void> writeQueue = Future<void>.value();
+@@ -1223,8 +1224,9 @@ class _NexusShellState extends State<NexusShell> {
+         ),
+         if (idleMedia != null) ...[
+           DragonIdleView(
+-            key: ValueKey(idleMedia.video),
++            key: ValueKey('${idleMedia.video}:$_dragonCarePlaying'),
+             media: idleMedia,
++            enablePlayback: !_dragonCarePlaying,
+           ),
+           gap(18),
+         ],
+@@ -1370,7 +1372,7 @@ class _NexusShellState extends State<NexusShell> {
+             SizedBox(
+               width: double.infinity,
+               child: FilledButton.tonal(
+-                onPressed: () => commit(state.care(action)),
++                onPressed: _dragonCarePlaying ? null : () => performDragonCare(title, action),
+                 child: Text(title),
+               ),
+             ),
+@@ -1378,6 +1380,35 @@ class _NexusShellState extends State<NexusShell> {
+         ),
+         padding: const EdgeInsets.all(14),
+       );
++  Future<void> performDragonCare(String title, String action) async {
++    if (_dragonCarePlaying) return;
++    final dragon = state.dragon;
++    final kind = content.kind(dragon?.type ?? '');
++    final media = dragonCareMediaFor(kind?.element ?? '', action);
++    final result = state.care(action);
++
++    // Keep the original care rules, including their caps and rewards.
++    // Affection can still be shown when the dragon's bond is already full.
++    final shouldPlay = media != null && dragon != null &&
++        (result.changed || action == 'pet');
++    commit(result);
++    if (!shouldPlay || !mounted) return;
++    setState(() => _dragonCarePlaying = true);
++    try {
++      await showDialog<void>(
++        context: context,
++        barrierDismissible: false,
++        builder: (_) => DragonCareDialog(
++          media: media!,
++          title: '$title a ${dragon!.name}',
++          message: result.message,
++        ),
++      );
++    } finally {
++      if (mounted) setState(() => _dragonCarePlaying = false);
++    }
++  }
++
+   Future<void> chooseDragon(DragonKind kind) async {
+     final name = await askText(
+       'Vínculo con ${kind.name}',
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 3f41e9b..00ca66a 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -29,3 +29,5 @@ flutter:
+     - assets/Nexus_Terraris_eclosion.mp4
+     - assets/Nexus_Ignaris_dragon_adulto.mp4
+     - assets/Nexus_Ignaris_dragon_adulto.jpg
++    - assets/Nexus_Ignaris_acariciar.mp4
++    - assets/Nexus_Ignaris_acariciar.jpg
+diff --git a/test/dragon_care_test.dart b/test/dragon_care_test.dart
+new file mode 100644
+index 0000000..8bb17bc
+--- /dev/null
++++ b/test/dragon_care_test.dart
+@@ -0,0 +1,38 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nexus_academia/dragon_idle.dart';
++
++void main() {
++  test('La caricia de Ignaris solo se asigna a Fuego y Acariciar', () {
++    final media = dragonCareMediaFor('Fuego', 'pet');
++    expect(media?.video, 'assets/Nexus_Ignaris_acariciar.mp4');
++    expect(media?.poster, 'assets/Nexus_Ignaris_acariciar.jpg');
++    expect(dragonCareMediaFor('Tierra', 'pet'), isNull);
++    expect(dragonCareMediaFor('Fuego', 'feed'), isNull);
++    expect(dragonCareMediaFor('Fuego', 'train'), isNull);
++    expect(dragonCareMediaFor('Fuego', 'rest'), isNull);
++    expect(dragonIdleMediaFor('Fuego')?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
++  });
++
++  testWidgets('La caricia puede cerrarse aunque el vídeo no esté disponible', (tester) async {
++    final media = dragonCareMediaFor('Fuego', 'pet')!;
++    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
++      TextButton(onPressed: () {
++        showDialog<void>(context: context,
++          builder: (_) => DragonCareDialog(
++            media: media,
++            title: 'Acariciar a Varkhazar',
++            message: 'Vínculo fortalecido.',
++            enablePlayback: false,
++          ));
++      }, child: const Text('Abrir')))));
++    await tester.tap(find.text('Abrir'));
++    await tester.pumpAndSettle();
++    expect(find.text('Acariciar a Varkhazar'), findsOneWidget);
++    expect(find.text('Vínculo fortalecido.'), findsOneWidget);
++    await tester.tap(find.text('Volver a mi dragón'));
++    await tester.pumpAndSettle();
++    expect(find.text('Acariciar a Varkhazar'), findsNothing);
++    expect(tester.takeException(), isNull);
++  });
++}
