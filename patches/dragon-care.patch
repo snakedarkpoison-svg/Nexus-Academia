@@ -1,8 +1,8 @@
 diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
-index 3414f56..42db39d 100644
+index 3414f56..ad7a765 100644
 --- a/lib/dragon_idle.dart
 +++ b/lib/dragon_idle.dart
-@@ -16,14 +16,40 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
+@@ -16,14 +16,44 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
  
  DragonIdleMedia? dragonIdleMediaFor(String element) => dragonIdleMedia[element];
  
@@ -20,6 +20,10 @@ index 3414f56..42db39d 100644
 +    'train': DragonIdleMedia(
 +      'assets/Nexus_Ignaris_entrenar.mp4',
 +      'assets/Nexus_Ignaris_entrenar.jpg',
++    ),
++    'rest': DragonIdleMedia(
++      'assets/Nexus_Ignaris_descansar.mp4',
++      'assets/Nexus_Ignaris_descansar.jpg',
 +    ),
 +  },
 +};
@@ -43,7 +47,7 @@ index 3414f56..42db39d 100644
    });
  
    @override
-@@ -40,6 +66,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -40,6 +70,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
    bool _sound = false;
    bool _wantPlay = false;
    bool _foreground = true;
@@ -51,7 +55,7 @@ index 3414f56..42db39d 100644
  
    @override
    void initState() {
-@@ -63,7 +90,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -63,7 +94,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
      try {
        await controller.initialize().timeout(const Duration(seconds: 15));
        if (!mounted) return;
@@ -60,7 +64,7 @@ index 3414f56..42db39d 100644
        if (!mounted) return;
        await controller.setVolume(0);
        if (!mounted) return;
-@@ -84,6 +111,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -84,6 +115,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
          _playing = value.isPlaying;
        });
      }
@@ -74,7 +78,7 @@ index 3414f56..42db39d 100644
    }
  
    Future<void> _play() async {
-@@ -203,3 +237,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -203,3 +241,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
      );
    }
  }
@@ -197,10 +201,10 @@ index b2848d4..56e02b6 100644
      final name = await askText(
        'Vínculo con ${kind.name}',
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 3f41e9b..6fad42f 100644
+index 3f41e9b..9f9282e 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
-@@ -29,3 +29,9 @@ flutter:
+@@ -29,3 +29,11 @@ flutter:
      - assets/Nexus_Terraris_eclosion.mp4
      - assets/Nexus_Ignaris_dragon_adulto.mp4
      - assets/Nexus_Ignaris_dragon_adulto.jpg
@@ -210,18 +214,20 @@ index 3f41e9b..6fad42f 100644
 +    - assets/Nexus_Ignaris_alimentar.jpg
 +    - assets/Nexus_Ignaris_entrenar.mp4
 +    - assets/Nexus_Ignaris_entrenar.jpg
++    - assets/Nexus_Ignaris_descansar.mp4
++    - assets/Nexus_Ignaris_descansar.jpg
 diff --git a/test/dragon_care_test.dart b/test/dragon_care_test.dart
 new file mode 100644
-index 0000000..534ba49
+index 0000000..b6452ff
 --- /dev/null
 +++ b/test/dragon_care_test.dart
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,61 @@
 +import 'package:flutter/material.dart';
 +import 'package:flutter_test/flutter_test.dart';
 +import 'package:nexus_academia/dragon_idle.dart';
 +
 +void main() {
-+  test('Ignaris usa cinemáticas distintas para Acariciar, Alimentar y Entrenar', () {
++  test('Ignaris usa cinemáticas distintas para Acariciar, Alimentar, Entrenar y Descansar', () {
 +    final media = dragonCareMediaFor('Fuego', 'pet');
 +    expect(media?.video, 'assets/Nexus_Ignaris_acariciar.mp4');
 +    expect(media?.poster, 'assets/Nexus_Ignaris_acariciar.jpg');
@@ -234,20 +240,25 @@ index 0000000..534ba49
 +    expect(train?.video, 'assets/Nexus_Ignaris_entrenar.mp4');
 +    expect(train?.poster, 'assets/Nexus_Ignaris_entrenar.jpg');
 +    expect(dragonCareMediaFor('Tierra', 'train'), isNull);
-+    expect(dragonCareMediaFor('Fuego', 'rest'), isNull);
++    final rest = dragonCareMediaFor('Fuego', 'rest');
++    expect(rest?.video, 'assets/Nexus_Ignaris_descansar.mp4');
++    expect(rest?.poster, 'assets/Nexus_Ignaris_descansar.jpg');
++    expect(dragonCareMediaFor('Tierra', 'rest'), isNull);
 +    expect(dragonIdleMediaFor('Fuego')?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
 +  });
 +
-+  for (final action in ['pet', 'feed', 'train']) {
++  for (final action in ['pet', 'feed', 'train', 'rest']) {
 +    final title = {
 +      'pet': 'Acariciar a Varkhazar',
 +      'feed': 'Alimentar a Varkhazar',
 +      'train': 'Entrenar a Varkhazar',
++      'rest': 'Descansar a Varkhazar',
 +    }[action]!;
 +    final message = {
 +      'pet': 'Vínculo fortalecido.',
 +      'feed': 'Dragón alimentado. −1 ración.',
 +      'train': 'Entrenamiento completado.',
++      'rest': 'Tu dragón ha descansado.',
 +    }[action]!;
 +    testWidgets('La acción $action puede cerrarse aunque el vídeo no esté disponible', (tester) async {
 +    final media = dragonCareMediaFor('Fuego', action)!;
