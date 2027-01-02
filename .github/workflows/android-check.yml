@@ -62,6 +62,8 @@ jobs:
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-hatching.patch"
           cp "$GITHUB_WORKSPACE/media/Nexus_Aerys_eclosion.mp4" assets/Nexus_Aerys_eclosion.mp4
           test -s assets/Nexus_Aerys_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_eclosion.mp4" assets/Nexus_Noctharis_eclosion.mp4
+          test -s assets/Nexus_Noctharis_eclosion.mp4
 
       - uses: actions/setup-java@v4
         with:
