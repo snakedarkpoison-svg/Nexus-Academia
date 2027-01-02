@@ -1,0 +1,58 @@
+diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
+index 324a514..5ba79c5 100644
+--- a/lib/dragon_idle.dart
++++ b/lib/dragon_idle.dart
+@@ -40,6 +40,12 @@ const dragonCareMedia = <String, Map<String, DragonIdleMedia>>{
+       'assets/Nexus_Ignaris_volar.jpg',
+     ),
+   },
++  'Oscuridad': {
++    'feed': DragonIdleMedia(
++      'assets/Nexus_Noctharis_alimentar.mp4',
++      'assets/Nexus_Noctharis_alimentar.jpg',
++    ),
++  },
+ };
+ 
+ DragonIdleMedia? dragonCareMediaFor(String element, String action) =>
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 4a263f6..dfe2319 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -43,3 +43,5 @@ flutter:
+     - assets/Nexus_Noctharis_eclosion.mp4
+     - assets/Nexus_Aquarys_eclosion.mp4
+     - assets/Nexus_Luminaris_eclosion.mp4
++    - assets/Nexus_Noctharis_alimentar.mp4
++    - assets/Nexus_Noctharis_alimentar.jpg
+diff --git a/test/dragon_care_test.dart b/test/dragon_care_test.dart
+index cc46f8e..e0aca90 100644
+--- a/test/dragon_care_test.dart
++++ b/test/dragon_care_test.dart
+@@ -69,7 +69,16 @@ void main() {
+     expect(dragonIdleMediaFor('Fuego')?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
+   });
+ 
++  test('Noctharis usa su propio vídeo de Alimentar', () {
++    final feed = dragonCareMediaFor('Oscuridad', 'feed');
++    expect(feed?.video, 'assets/Nexus_Noctharis_alimentar.mp4');
++    expect(feed?.poster, 'assets/Nexus_Noctharis_alimentar.jpg');
++  });
++
++  for (final element in dragonCareMedia.keys)
+   for (final action in ['pet', 'feed', 'train', 'rest']) {
++    final media = dragonCareMediaFor(element, action);
++    if (media == null) continue;
+     final title = {
+       'pet': 'Acariciar a Varkhazar',
+       'feed': 'Alimentar a Varkhazar',
+@@ -82,8 +91,7 @@ void main() {
+       'train': 'Entrenamiento completado.',
+       'rest': 'Tu dragón ha descansado.',
+     }[action]!;
+-    testWidgets('La acción $action puede cerrarse aunque el vídeo no esté disponible', (tester) async {
+-    final media = dragonCareMediaFor('Fuego', action)!;
++    testWidgets('La acción $action de $element puede cerrarse aunque el vídeo no esté disponible', (tester) async {
+     await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
+       TextButton(onPressed: () {
+         showDialog<void>(context: context,
