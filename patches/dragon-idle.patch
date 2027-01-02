@@ -1,0 +1,287 @@
+diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
+new file mode 100644
+index 0000000..3414f56
+--- /dev/null
++++ b/lib/dragon_idle.dart
+@@ -0,0 +1,205 @@
++import 'package:flutter/material.dart';
++import 'package:video_player/video_player.dart';
++
++class DragonIdleMedia {
++  final String video, poster;
++  const DragonIdleMedia(this.video, this.poster);
++}
++
++/// Only elements with a matching adult animation have an animated preview.
++const dragonIdleMedia = <String, DragonIdleMedia>{
++  'Fuego': DragonIdleMedia(
++    'assets/Nexus_Ignaris_dragon_adulto.mp4',
++    'assets/Nexus_Ignaris_dragon_adulto.jpg',
++  ),
++};
++
++DragonIdleMedia? dragonIdleMediaFor(String element) => dragonIdleMedia[element];
++
++class DragonIdleView extends StatefulWidget {
++  final DragonIdleMedia media;
++  final bool enablePlayback;
++
++  const DragonIdleView({
++    super.key,
++    required this.media,
++    this.enablePlayback = true,
++  });
++
++  @override
++  State<DragonIdleView> createState() => _DragonIdleViewState();
++}
++
++class _DragonIdleViewState extends State<DragonIdleView>
++    with WidgetsBindingObserver {
++  VideoPlayerController? _controller;
++  bool _started = false;
++  bool _ready = false;
++  bool _failed = false;
++  bool _playing = false;
++  bool _sound = false;
++  bool _wantPlay = false;
++  bool _foreground = true;
++
++  @override
++  void initState() {
++    super.initState();
++    WidgetsBinding.instance.addObserver(this);
++  }
++
++  @override
++  void didChangeDependencies() {
++    super.didChangeDependencies();
++    if (!_started && widget.enablePlayback) {
++      _started = true;
++      _wantPlay = !MediaQuery.disableAnimationsOf(context);
++      _initialize();
++    }
++  }
++
++  Future<void> _initialize() async {
++    final controller = VideoPlayerController.asset(widget.media.video);
++    _controller = controller;
++    try {
++      await controller.initialize().timeout(const Duration(seconds: 15));
++      if (!mounted) return;
++      await controller.setLooping(true);
++      if (!mounted) return;
++      await controller.setVolume(0);
++      if (!mounted) return;
++      controller.addListener(_onChanged);
++      setState(() => _ready = true);
++      if (_wantPlay && _foreground) await _play();
++    } catch (_) {
++      if (mounted) setState(() => _failed = true);
++    }
++  }
++
++  void _onChanged() {
++    if (!mounted) return;
++    final value = _controller!.value;
++    if (_failed != value.hasError || _playing != value.isPlaying) {
++      setState(() {
++        _failed = value.hasError;
++        _playing = value.isPlaying;
++      });
++    }
++  }
++
++  Future<void> _play() async {
++    if (!_ready || _failed || !_foreground) return;
++    try {
++      await _controller!.play();
++    } catch (_) {
++      // If the browser blocks autoplay, keep the poster/paused frame
++      // and the manual play control available.
++      if (mounted) setState(() => _playing = false);
++    }
++  }
++
++  Future<void> _pause() async {
++    if (!_ready) return;
++    try {
++      await _controller!.pause();
++    } catch (_) {
++      // A video failure must never interfere with dragon care.
++    }
++  }
++
++  void _togglePlay() {
++    _wantPlay = !_playing;
++    if (_wantPlay) {
++      _play();
++    } else {
++      _pause();
++    }
++  }
++
++  Future<void> _toggleSound() async {
++    try {
++      await _controller!.setVolume(_sound ? 0 : 1);
++      if (mounted) setState(() => _sound = !_sound);
++    } catch (_) {
++      // Sound is optional.
++    }
++  }
++
++  @override
++  void didChangeAppLifecycleState(AppLifecycleState state) {
++    _foreground = state == AppLifecycleState.resumed;
++    if (!_foreground) {
++      _pause();
++    } else if (_wantPlay) {
++      _play();
++    }
++  }
++
++  @override
++  void dispose() {
++    WidgetsBinding.instance.removeObserver(this);
++    final controller = _controller;
++    if (controller != null) {
++      controller.removeListener(_onChanged);
++      controller.dispose();
++    }
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final showVideo = _ready && !_failed;
++    return Center(
++      child: ConstrainedBox(
++        constraints: const BoxConstraints(maxWidth: 860),
++        child: ClipRRect(
++          borderRadius: BorderRadius.circular(18),
++          child: AspectRatio(
++            aspectRatio: 960 / 542,
++            child: Stack(
++              fit: StackFit.expand,
++              children: [
++                Image.asset(widget.media.poster, fit: BoxFit.cover),
++                if (showVideo)
++                  ColoredBox(
++                    color: Colors.black,
++                    child: Center(
++                      child: AspectRatio(
++                        aspectRatio: _controller!.value.aspectRatio,
++                        child: VideoPlayer(_controller!),
++                      ),
++                    ),
++                  ),
++                if (showVideo)
++                  Positioned(
++                    bottom: 8,
++                    right: 8,
++                    child: Material(
++                      color: Colors.black.withValues(alpha: .64),
++                      borderRadius: BorderRadius.circular(28),
++                      child: Row(
++                        mainAxisSize: MainAxisSize.min,
++                        children: [
++                          IconButton(
++                            tooltip: _playing ? 'Pausar animación' : 'Reproducir animación',
++                            onPressed: _togglePlay,
++                            icon: Icon(_playing ? Icons.pause : Icons.play_arrow,
++                                color: Colors.white),
++                          ),
++                          IconButton(
++                            tooltip: _sound ? 'Silenciar animación' : 'Activar sonido de la animación',
++                            onPressed: _toggleSound,
++                            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off,
++                                color: Colors.white),
++                          ),
++                        ],
++                      ),
++                    ),
++                  ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index 5c5c43a..b2848d4 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'welcome.dart';
+ import 'hatching.dart';
++import 'dragon_idle.dart';
+ import 'house_test.dart';
+ 
+ import 'game.dart';
+@@ -1211,6 +1212,7 @@ class _NexusShellState extends State<NexusShell> {
+       );
+     final kind = content.kind(d.type);
+     final color = elementColor(kind?.element ?? '');
++    final idleMedia = dragonIdleMediaFor(kind?.element ?? '');
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+@@ -1219,6 +1221,13 @@ class _NexusShellState extends State<NexusShell> {
+           'Cuida de tu compañero y fortalece vuestro vínculo.',
+           category: 'Criaderos de Nexus',
+         ),
++        if (idleMedia != null) ...[
++          DragonIdleView(
++            key: ValueKey(idleMedia.video),
++            media: idleMedia,
++          ),
++          gap(18),
++        ],
+         ClipRRect(
+           borderRadius: BorderRadius.circular(18),
+           child: Stack(
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 7b18ecf..3f41e9b 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -27,3 +27,5 @@ flutter:
+     - assets/nexus-bienvenida.jpg
+     - assets/Nexus_Ignaris_eclosion.mp4
+     - assets/Nexus_Terraris_eclosion.mp4
++    - assets/Nexus_Ignaris_dragon_adulto.mp4
++    - assets/Nexus_Ignaris_dragon_adulto.jpg
+diff --git a/test/dragon_idle_test.dart b/test/dragon_idle_test.dart
+new file mode 100644
+index 0000000..f87a5de
+--- /dev/null
++++ b/test/dragon_idle_test.dart
+@@ -0,0 +1,26 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nexus_academia/dragon_idle.dart';
++
++void main() {
++  test('La animación de adulto de Ignaris solo se asigna a Fuego', () {
++    final media = dragonIdleMediaFor('Fuego');
++    expect(media?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
++    expect(media?.poster, 'assets/Nexus_Ignaris_dragon_adulto.jpg');
++    for (final element in ['Tierra', 'Agua', 'Aire', 'Luz', 'Oscuridad', 'Éter', '']) {
++      expect(dragonIdleMediaFor(element), isNull);
++    }
++  });
++
++  testWidgets('La vista muestra el dragón aunque la reproducción esté desactivada',
++      (tester) async {
++    final media = dragonIdleMediaFor('Fuego')!;
++    await tester.pumpWidget(MaterialApp(
++      home: Scaffold(body: DragonIdleView(media: media, enablePlayback: false)),
++    ));
++    await tester.pumpAndSettle();
++    expect(find.byType(Image), findsOneWidget);
++    expect(find.byTooltip('Pausar animación'), findsNothing);
++    expect(tester.takeException(), isNull);
++  });
++}

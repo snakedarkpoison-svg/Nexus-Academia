@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
 
-      - name: Incorporar cinemáticas de eclosión
+      - name: Incorporar cinemáticas de dragones
         working-directory: ${{ steps.project.outputs.dir }}
         shell: bash
         run: |
@@ -67,6 +67,11 @@ jobs:
           test -s assets/Nexus_Ignaris_eclosion.mp4
           cp "$GITHUB_WORKSPACE/media/Nexus_Terraris_eclosion.mp4" assets/Nexus_Terraris_eclosion.mp4
           test -s assets/Nexus_Terraris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-idle.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.mp4" assets/Nexus_Ignaris_dragon_adulto.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.jpg" assets/Nexus_Ignaris_dragon_adulto.jpg
+          test -s assets/Nexus_Ignaris_dragon_adulto.mp4
+          test -s assets/Nexus_Ignaris_dragon_adulto.jpg
 
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
@@ -87,7 +92,7 @@ jobs:
             cp assets/icon.png web/favicon.png
           fi
           flutter pub get
-          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart
+          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart test/dragon_idle_test.dart
           flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
           test -s build/web/index.html
           # Publicar un acceso separado para que una version en cache no oculte el test.
