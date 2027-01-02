@@ -57,6 +57,15 @@ jobs:
         shell: bash
         run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
 
+      - name: Incorporar eclosión de Ignaris
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/ignaris-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_eclosion.mp4" assets/Nexus_Ignaris_eclosion.mp4
+          test -s assets/Nexus_Ignaris_eclosion.mp4
+
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -76,7 +85,7 @@ jobs:
             cp assets/icon.png web/favicon.png
           fi
           flutter pub get
-          flutter test test/house_test_test.dart
+          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart
           flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
           test -s build/web/index.html
           # Publicar un acceso separado para que una version en cache no oculte el test.
