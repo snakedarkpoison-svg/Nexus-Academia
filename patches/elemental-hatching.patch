@@ -1,0 +1,46 @@
+diff --git a/lib/hatching.dart b/lib/hatching.dart
+index 38dc063..0fed4a3 100644
+--- a/lib/hatching.dart
++++ b/lib/hatching.dart
+@@ -21,6 +21,12 @@ const hatchingCinematics = <String, HatchingCinematic>{
+     'Tu huevo está listo. La tierra está a punto de despertar.',
+     'La tierra ha despertado. Vuestro vínculo acaba de comenzar.',
+   ),
++  'Aire': HatchingCinematic(
++    'Aerys',
++    'assets/Nexus_Aerys_eclosion.mp4',
++    'Tu huevo está listo. El aire está a punto de despertar.',
++    'El aire ha despertado. Vuestro vínculo acaba de comenzar.',
++  ),
+ };
+ 
+ HatchingCinematic? hatchingCinematicFor(String element) =>
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 023756b..4c0e094 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -39,3 +39,4 @@ flutter:
+     - assets/Nexus_Ignaris_descansar.jpg
+     - assets/Nexus_Ignaris_volar.mp4
+     - assets/Nexus_Ignaris_volar.jpg
++    - assets/Nexus_Aerys_eclosion.mp4
+diff --git a/test/hatching_test.dart b/test/hatching_test.dart
+index 49879cb..f72249d 100644
+--- a/test/hatching_test.dart
++++ b/test/hatching_test.dart
+@@ -6,12 +6,13 @@ void main() {
+   test('Cada elemento utiliza su propia cinemática', () {
+     expect(hatchingCinematicFor('Fuego')?.asset, 'assets/Nexus_Ignaris_eclosion.mp4');
+     expect(hatchingCinematicFor('Tierra')?.asset, 'assets/Nexus_Terraris_eclosion.mp4');
+-    for (final element in ['Agua', 'Aire', 'Luz', 'Oscuridad', 'Éter']) {
++    expect(hatchingCinematicFor('Aire')?.asset, 'assets/Nexus_Aerys_eclosion.mp4');
++    for (final element in ['Agua', 'Luz', 'Oscuridad', 'Éter']) {
+       expect(hatchingCinematicFor(element), isNull);
+     }
+   });
+ 
+-  for (final element in ['Fuego', 'Tierra']) {
++  for (final element in ['Fuego', 'Tierra', 'Aire']) {
+     testWidgets('La cinemática de $element permite continuar y cancelar', (tester) async {
+       final cinematic = hatchingCinematicFor(element)!;
+       bool? result;
