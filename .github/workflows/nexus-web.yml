@@ -81,6 +81,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.jpg" assets/Nexus_Ignaris_alimentar.jpg
           test -s assets/Nexus_Ignaris_alimentar.mp4
           test -s assets/Nexus_Ignaris_alimentar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.mp4" assets/Nexus_Ignaris_entrenar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.jpg" assets/Nexus_Ignaris_entrenar.jpg
+          test -s assets/Nexus_Ignaris_entrenar.mp4
+          test -s assets/Nexus_Ignaris_entrenar.jpg
 
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
