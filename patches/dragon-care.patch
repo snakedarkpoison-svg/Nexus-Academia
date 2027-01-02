@@ -1,8 +1,8 @@
 diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
-index 3414f56..ad7a765 100644
+index 3414f56..324a514 100644
 --- a/lib/dragon_idle.dart
 +++ b/lib/dragon_idle.dart
-@@ -16,14 +16,44 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
+@@ -16,14 +16,50 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
  
  DragonIdleMedia? dragonIdleMediaFor(String element) => dragonIdleMedia[element];
  
@@ -25,6 +25,10 @@ index 3414f56..ad7a765 100644
 +      'assets/Nexus_Ignaris_descansar.mp4',
 +      'assets/Nexus_Ignaris_descansar.jpg',
 +    ),
++    'fly': DragonIdleMedia(
++      'assets/Nexus_Ignaris_volar.mp4',
++      'assets/Nexus_Ignaris_volar.jpg',
++    ),
 +  },
 +};
 +
@@ -37,6 +41,7 @@ index 3414f56..ad7a765 100644
    final bool enablePlayback;
 +  final bool looping;
 +  final VoidCallback? onCompleted;
++  final double maxWidth;
  
    const DragonIdleView({
      super.key,
@@ -44,10 +49,11 @@ index 3414f56..ad7a765 100644
      this.enablePlayback = true,
 +    this.looping = true,
 +    this.onCompleted,
++    this.maxWidth = 860,
    });
  
    @override
-@@ -40,6 +70,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -40,6 +76,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
    bool _sound = false;
    bool _wantPlay = false;
    bool _foreground = true;
@@ -55,7 +61,7 @@ index 3414f56..ad7a765 100644
  
    @override
    void initState() {
-@@ -63,7 +94,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -63,7 +100,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
      try {
        await controller.initialize().timeout(const Duration(seconds: 15));
        if (!mounted) return;
@@ -64,7 +70,7 @@ index 3414f56..ad7a765 100644
        if (!mounted) return;
        await controller.setVolume(0);
        if (!mounted) return;
-@@ -84,6 +115,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -84,6 +121,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
          _playing = value.isPlaying;
        });
      }
@@ -78,7 +84,16 @@ index 3414f56..ad7a765 100644
    }
  
    Future<void> _play() async {
-@@ -203,3 +241,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -150,7 +194,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+     final showVideo = _ready && !_failed;
+     return Center(
+       child: ConstrainedBox(
+-        constraints: const BoxConstraints(maxWidth: 860),
++        constraints: BoxConstraints(maxWidth: widget.maxWidth),
+         child: ClipRRect(
+           borderRadius: BorderRadius.circular(18),
+           child: AspectRatio(
+@@ -203,3 +247,117 @@ class _DragonIdleViewState extends State<DragonIdleView>
      );
    }
  }
@@ -132,8 +147,92 @@ index 3414f56..ad7a765 100644
 +    ],
 +  );
 +}
++
++
++/// Dedicated full-viewport cinematic with a safe exit when playback is blocked.
++class DragonFlightDialog extends StatelessWidget {
++  final DragonIdleMedia media;
++  final String title;
++  final String message;
++  final bool enablePlayback;
++
++  const DragonFlightDialog({
++    super.key,
++    required this.media,
++    required this.title,
++    required this.message,
++    this.enablePlayback = true,
++  });
++
++  @override
++  Widget build(BuildContext context) => Dialog.fullscreen(
++    backgroundColor: Colors.black,
++    child: SafeArea(
++      child: Padding(
++        padding: const EdgeInsets.all(16),
++        child: Column(
++          children: [
++            Row(
++              children: [
++                Expanded(
++                  child: Text(title, style: const TextStyle(
++                    color: Colors.white, fontSize: 22,
++                  )),
++                ),
++                IconButton(
++                  tooltip: 'Cerrar vuelo',
++                  onPressed: () => Navigator.of(context).pop(),
++                  icon: const Icon(Icons.close, color: Colors.white),
++                ),
++              ],
++            ),
++            Expanded(
++              child: DragonIdleView(
++                media: media,
++                maxWidth: double.infinity,
++                looping: false,
++                enablePlayback: enablePlayback,
++                onCompleted: () {
++                  if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
++                    Navigator.of(context).pop();
++                  }
++                },
++              ),
++            ),
++            Text(message, style: const TextStyle(color: Colors.white)),
++            const SizedBox(height: 12),
++            FilledButton.tonal(
++              onPressed: () => Navigator.of(context).pop(),
++              child: const Text('Volver a mi dragón'),
++            ),
++          ],
++        ),
++      ),
++    ),
++  );
++}
+diff --git a/lib/game.dart b/lib/game.dart
+index 25a0bd6..fd7b6ce 100644
+--- a/lib/game.dart
++++ b/lib/game.dart
+@@ -434,6 +434,15 @@ class GameState {
+           return const GameResult(false, 'Vuestro vínculo es máximo.');
+         d.bond = (d.bond + 5).clamp(0, 100).toInt();
+         return const GameResult(true, 'Vínculo fortalecido.');
++      case 'fly':
++        if (d.energy < 15)
++          return const GameResult(
++            false,
++            'Tu dragón necesita descansar antes de volar.',
++          );
++        d.energy -= 15;
++        d.bond = (d.bond + 5).clamp(0, 100).toInt();
++        return const GameResult(true, '¡Vuelo completado! −15 de energía.');
+       case 'train':
+         if (d.energy < 20 || d.hunger < 15)
+           return const GameResult(
 diff --git a/lib/main.dart b/lib/main.dart
-index b2848d4..56e02b6 100644
+index b2848d4..d5e5fe0 100644
 --- a/lib/main.dart
 +++ b/lib/main.dart
 @@ -215,6 +215,7 @@ class _NexusShellState extends State<NexusShell> {
@@ -155,7 +254,21 @@ index b2848d4..56e02b6 100644
            ),
            gap(18),
          ],
-@@ -1370,7 +1372,7 @@ class _NexusShellState extends State<NexusShell> {
+@@ -1313,6 +1315,13 @@ class _NexusShellState extends State<NexusShell> {
+               Icons.favorite_border_rounded,
+               'pet',
+             ),
++            if (dragonCareMediaFor(kind?.element ?? '', 'fly') != null)
++              careCard(
++                'Volar',
++                '−15 de energía. +5 de vínculo.',
++                Icons.air_rounded,
++                'fly',
++              ),
+           ],
+           minWidth: 160,
+           maxColumns: 4,
+@@ -1370,7 +1379,7 @@ class _NexusShellState extends State<NexusShell> {
              SizedBox(
                width: double.infinity,
                child: FilledButton.tonal(
@@ -164,7 +277,7 @@ index b2848d4..56e02b6 100644
                  child: Text(title),
                ),
              ),
-@@ -1378,6 +1380,35 @@ class _NexusShellState extends State<NexusShell> {
+@@ -1378,6 +1387,41 @@ class _NexusShellState extends State<NexusShell> {
          ),
          padding: const EdgeInsets.all(14),
        );
@@ -186,11 +299,17 @@ index b2848d4..56e02b6 100644
 +      await showDialog<void>(
 +        context: context,
 +        barrierDismissible: false,
-+        builder: (_) => DragonCareDialog(
-+          media: media!,
-+          title: '$title a ${dragon!.name}',
-+          message: result.message,
-+        ),
++        builder: (_) => action == 'fly'
++            ? DragonFlightDialog(
++                media: media!,
++                title: 'Volar con ${dragon!.name}',
++                message: result.message,
++              )
++            : DragonCareDialog(
++                media: media!,
++                title: '$title a ${dragon!.name}',
++                message: result.message,
++              ),
 +      );
 +    } finally {
 +      if (mounted) setState(() => _dragonCarePlaying = false);
@@ -201,10 +320,10 @@ index b2848d4..56e02b6 100644
      final name = await askText(
        'Vínculo con ${kind.name}',
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 3f41e9b..9f9282e 100644
+index 3f41e9b..023756b 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
-@@ -29,3 +29,11 @@ flutter:
+@@ -29,3 +29,13 @@ flutter:
      - assets/Nexus_Terraris_eclosion.mp4
      - assets/Nexus_Ignaris_dragon_adulto.mp4
      - assets/Nexus_Ignaris_dragon_adulto.jpg
@@ -216,18 +335,62 @@ index 3f41e9b..9f9282e 100644
 +    - assets/Nexus_Ignaris_entrenar.jpg
 +    - assets/Nexus_Ignaris_descansar.mp4
 +    - assets/Nexus_Ignaris_descansar.jpg
++    - assets/Nexus_Ignaris_volar.mp4
++    - assets/Nexus_Ignaris_volar.jpg
 diff --git a/test/dragon_care_test.dart b/test/dragon_care_test.dart
 new file mode 100644
-index 0000000..b6452ff
+index 0000000..cc46f8e
 --- /dev/null
 +++ b/test/dragon_care_test.dart
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,107 @@
 +import 'package:flutter/material.dart';
 +import 'package:flutter_test/flutter_test.dart';
 +import 'package:nexus_academia/dragon_idle.dart';
++import 'package:nexus_academia/game.dart';
 +
 +void main() {
-+  test('Ignaris usa cinemáticas distintas para Acariciar, Alimentar, Entrenar y Descansar', () {
++  test('Volar consume energía, refuerza el vínculo y respeta el máximo', () {
++    final s = GameState(dragon: Dragon(type: 'test', name: 'Carmesí',
++      energy: 30, bond: 98, hunger: 80));
++    expect(s.care('fly').changed, isTrue);
++    expect(s.dragon!.energy, 15);
++    expect(s.dragon!.bond, 100);
++    expect(s.dragon!.hunger, 80);
++    expect(s.care('fly').changed, isTrue);
++    expect(s.dragon!.energy, 0);
++    expect(s.care('fly').changed, isFalse);
++    expect(s.dragon!.energy, 0);
++    expect(s.dragon!.bond, 100);
++    expect(s.training, 0);
++  });
++
++  test('No se puede volar sin un dragón activo', () {
++    expect(GameState().care('fly').changed, isFalse);
++  });
++
++  testWidgets('La cinemática de vuelo se puede cerrar a pantalla completa', (tester) async {
++    final media = dragonCareMediaFor('Fuego', 'fly')!;
++    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
++      TextButton(onPressed: () {
++        showDialog<void>(context: context,
++          builder: (_) => DragonFlightDialog(
++            media: media,
++            title: 'Volar con Carmesí',
++            message: '¡Vuelo completado!',
++            enablePlayback: false,
++          ));
++      }, child: const Text('Abrir vuelo')))));
++    await tester.tap(find.text('Abrir vuelo'));
++    await tester.pumpAndSettle();
++    expect(find.text('Volar con Carmesí'), findsOneWidget);
++    expect(find.text('¡Vuelo completado!'), findsOneWidget);
++    await tester.tap(find.text('Volver a mi dragón'));
++    await tester.pumpAndSettle();
++    expect(find.text('Volar con Carmesí'), findsNothing);
++    expect(tester.takeException(), isNull);
++  });
++
++  test('Ignaris usa cinemáticas distintas para Acariciar, Alimentar, Entrenar, Descansar y Volar', () {
 +    final media = dragonCareMediaFor('Fuego', 'pet');
 +    expect(media?.video, 'assets/Nexus_Ignaris_acariciar.mp4');
 +    expect(media?.poster, 'assets/Nexus_Ignaris_acariciar.jpg');
@@ -244,6 +407,10 @@ index 0000000..b6452ff
 +    expect(rest?.video, 'assets/Nexus_Ignaris_descansar.mp4');
 +    expect(rest?.poster, 'assets/Nexus_Ignaris_descansar.jpg');
 +    expect(dragonCareMediaFor('Tierra', 'rest'), isNull);
++    final fly = dragonCareMediaFor('Fuego', 'fly');
++    expect(fly?.video, 'assets/Nexus_Ignaris_volar.mp4');
++    expect(fly?.poster, 'assets/Nexus_Ignaris_volar.jpg');
++    expect(dragonCareMediaFor('Tierra', 'fly'), isNull);
 +    expect(dragonIdleMediaFor('Fuego')?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
 +  });
 +
