@@ -55,6 +55,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_descansar.jpg" assets/Nexus_Ignaris_descansar.jpg
           test -s assets/Nexus_Ignaris_descansar.mp4
           test -s assets/Nexus_Ignaris_descansar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.mp4" assets/Nexus_Ignaris_volar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.jpg" assets/Nexus_Ignaris_volar.jpg
+          test -s assets/Nexus_Ignaris_volar.mp4
+          test -s assets/Nexus_Ignaris_volar.jpg
 
       - uses: actions/setup-java@v4
         with:
