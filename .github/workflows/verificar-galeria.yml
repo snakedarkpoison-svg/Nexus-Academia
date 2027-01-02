@@ -1,0 +1,220 @@
+name: Nexus - verificar galería
+
+on:
+  push:
+    branches: [galeria-casas-nexus]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Localizar proyecto Flutter
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f pubspec.yaml && -f lib/main.dart ]]; then
+            project="$PWD"
+          elif [[ -f Nexus_RPG_Flutter/pubspec.yaml && -f Nexus_RPG_Flutter/lib/main.dart ]]; then
+            project="$PWD/Nexus_RPG_Flutter"
+          else
+            zip="$(find . -maxdepth 2 -type f -iname '*nexus*.zip' -print -quit)"
+            if [[ -z "$zip" ]]; then
+              echo "::error::No encuentro el proyecto Flutter ni el ZIP de Nexus."
+              exit 1
+            fi
+            target="$RUNNER_TEMP/nexus-source"
+            mkdir -p "$target"
+            unzip -q "$zip" -d "$target"
+            manifest="$(find "$target" -name pubspec.yaml -type f -print -quit)"
+            if [[ -z "$manifest" ]]; then
+              echo "::error::El ZIP no contiene pubspec.yaml."
+              exit 1
+            fi
+            project="$(dirname "$manifest")"
+          fi
+          test -f "$project/lib/main.dart"
+          echo "dir=$project" >> "$GITHUB_OUTPUT"
+
+      - name: Aplicar ceremonia de seleccion elemental
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
+
+      - name: Incorporar cinemáticas de dragones
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/ignaris-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_eclosion.mp4" assets/Nexus_Ignaris_eclosion.mp4
+          test -s assets/Nexus_Ignaris_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Terraris_eclosion.mp4" assets/Nexus_Terraris_eclosion.mp4
+          test -s assets/Nexus_Terraris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-idle.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.mp4" assets/Nexus_Ignaris_dragon_adulto.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.jpg" assets/Nexus_Ignaris_dragon_adulto.jpg
+          test -s assets/Nexus_Ignaris_dragon_adulto.mp4
+          test -s assets/Nexus_Ignaris_dragon_adulto.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-care.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.mp4" assets/Nexus_Ignaris_acariciar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.jpg" assets/Nexus_Ignaris_acariciar.jpg
+          test -s assets/Nexus_Ignaris_acariciar.mp4
+          test -s assets/Nexus_Ignaris_acariciar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.mp4" assets/Nexus_Ignaris_alimentar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.jpg" assets/Nexus_Ignaris_alimentar.jpg
+          test -s assets/Nexus_Ignaris_alimentar.mp4
+          test -s assets/Nexus_Ignaris_alimentar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.mp4" assets/Nexus_Ignaris_entrenar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.jpg" assets/Nexus_Ignaris_entrenar.jpg
+          test -s assets/Nexus_Ignaris_entrenar.mp4
+          test -s assets/Nexus_Ignaris_entrenar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_descansar.mp4" assets/Nexus_Ignaris_descansar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_descansar.jpg" assets/Nexus_Ignaris_descansar.jpg
+          test -s assets/Nexus_Ignaris_descansar.mp4
+          test -s assets/Nexus_Ignaris_descansar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.mp4" assets/Nexus_Ignaris_volar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.jpg" assets/Nexus_Ignaris_volar.jpg
+          test -s assets/Nexus_Ignaris_volar.mp4
+          test -s assets/Nexus_Ignaris_volar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aerys_eclosion.mp4" assets/Nexus_Aerys_eclosion.mp4
+          test -s assets/Nexus_Aerys_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_eclosion.mp4" assets/Nexus_Noctharis_eclosion.mp4
+          test -s assets/Nexus_Noctharis_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aquarys_eclosion.mp4" assets/Nexus_Aquarys_eclosion.mp4
+          test -s assets/Nexus_Aquarys_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Luminaris_eclosion.mp4" assets/Nexus_Luminaris_eclosion.mp4
+          test -s assets/Nexus_Luminaris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-care.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_alimentar.mp4" assets/Nexus_Noctharis_alimentar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_alimentar.jpg" assets/Nexus_Noctharis_alimentar.jpg
+          test -s assets/Nexus_Noctharis_alimentar.mp4
+          test -s assets/Nexus_Noctharis_alimentar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-gallery.patch"
+          cp -R "$GITHUB_WORKSPACE/media/casas" assets/
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+
+      - name: Preparar y compilar version web
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter config --enable-web
+          if [[ ! -f web/index.html ]]; then
+            flutter create --platforms=web --project-name=nexus_academia --no-pub .
+          fi
+          if [[ -f assets/icon.png ]]; then
+            cp assets/icon.png web/favicon.png
+          fi
+          flutter pub get
+          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart test/dragon_idle_test.dart test/dragon_care_test.dart test/house_gallery_test.dart
+          flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
+          test -s build/web/index.html
+          # Publicar un acceso separado para que una version en cache no oculte el test.
+          release_dir="$RUNNER_TEMP/nexus-web-root"
+          mv build/web "$release_dir"
+          flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/ceremonia/"
+          test -s build/web/index.html
+          mv build/web "$release_dir/ceremonia"
+          mv "$release_dir" build/web
+          test -s build/web/ceremonia/index.html
+
+  android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir Nexus
+        run: |
+          unzip -o Nexus_Academia_Android_v2.zip
+          chmod +x Nexus_RPG_Flutter/android/gradlew
+          sed -i 's|<item android:drawable="#0E1714" />|<item><shape android:shape="rectangle"><solid android:color="#0E1714" /></shape></item>|' Nexus_RPG_Flutter/android/app/src/main/res/drawable*/launch_background.xml
+
+      - name: Aplicar ceremonia de seleccion elemental
+        working-directory: Nexus_RPG_Flutter
+        run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
+
+      - name: Incorporar cinemáticas de dragones
+        working-directory: Nexus_RPG_Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/ignaris-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_eclosion.mp4" assets/Nexus_Ignaris_eclosion.mp4
+          test -s assets/Nexus_Ignaris_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Terraris_eclosion.mp4" assets/Nexus_Terraris_eclosion.mp4
+          test -s assets/Nexus_Terraris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-idle.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.mp4" assets/Nexus_Ignaris_dragon_adulto.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.jpg" assets/Nexus_Ignaris_dragon_adulto.jpg
+          test -s assets/Nexus_Ignaris_dragon_adulto.mp4
+          test -s assets/Nexus_Ignaris_dragon_adulto.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-care.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.mp4" assets/Nexus_Ignaris_acariciar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.jpg" assets/Nexus_Ignaris_acariciar.jpg
+          test -s assets/Nexus_Ignaris_acariciar.mp4
+          test -s assets/Nexus_Ignaris_acariciar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.mp4" assets/Nexus_Ignaris_alimentar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.jpg" assets/Nexus_Ignaris_alimentar.jpg
+          test -s assets/Nexus_Ignaris_alimentar.mp4
+          test -s assets/Nexus_Ignaris_alimentar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.mp4" assets/Nexus_Ignaris_entrenar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_entrenar.jpg" assets/Nexus_Ignaris_entrenar.jpg
+          test -s assets/Nexus_Ignaris_entrenar.mp4
+          test -s assets/Nexus_Ignaris_entrenar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_descansar.mp4" assets/Nexus_Ignaris_descansar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_descansar.jpg" assets/Nexus_Ignaris_descansar.jpg
+          test -s assets/Nexus_Ignaris_descansar.mp4
+          test -s assets/Nexus_Ignaris_descansar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.mp4" assets/Nexus_Ignaris_volar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.jpg" assets/Nexus_Ignaris_volar.jpg
+          test -s assets/Nexus_Ignaris_volar.mp4
+          test -s assets/Nexus_Ignaris_volar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aerys_eclosion.mp4" assets/Nexus_Aerys_eclosion.mp4
+          test -s assets/Nexus_Aerys_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_eclosion.mp4" assets/Nexus_Noctharis_eclosion.mp4
+          test -s assets/Nexus_Noctharis_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aquarys_eclosion.mp4" assets/Nexus_Aquarys_eclosion.mp4
+          test -s assets/Nexus_Aquarys_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Luminaris_eclosion.mp4" assets/Nexus_Luminaris_eclosion.mp4
+          test -s assets/Nexus_Luminaris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-care.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_alimentar.mp4" assets/Nexus_Noctharis_alimentar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_alimentar.jpg" assets/Nexus_Noctharis_alimentar.jpg
+          test -s assets/Nexus_Noctharis_alimentar.mp4
+          test -s assets/Nexus_Noctharis_alimentar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-gallery.patch"
+          cp -R "$GITHUB_WORKSPACE/media/casas" assets/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+
+      - name: Compilar Nexus
+        working-directory: Nexus_RPG_Flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+          flutter build apk --debug
+
