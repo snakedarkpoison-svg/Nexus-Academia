@@ -110,6 +110,11 @@ jobs:
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-gallery.patch"
           cp -R "$GITHUB_WORKSPACE/media/casas" assets/
 
+      - name: Aplicar el tema y el escudo de la web
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/web-brand.patch"
+
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -125,11 +130,9 @@ jobs:
           if [[ ! -f web/index.html ]]; then
             flutter create --platforms=web --project-name=nexus_academia --no-pub .
           fi
-          if [[ -f assets/icon.png ]]; then
-            cp assets/icon.png web/favicon.png
-          fi
+          cp assets/casas/escudo-nexus.png web/favicon.png
           flutter pub get
-          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart test/dragon_idle_test.dart test/dragon_care_test.dart test/house_gallery_test.dart
+          flutter test test/house_test_test.dart test/hatching_test.dart test/expansion_test.dart test/dragon_idle_test.dart test/dragon_care_test.dart test/house_gallery_test.dart test/widget_test.dart
           flutter build web --release --base-href "/${GITHUB_REPOSITORY#*/}/"
           test -s build/web/index.html
           # Publicar un acceso separado para que una version en cache no oculte el test.

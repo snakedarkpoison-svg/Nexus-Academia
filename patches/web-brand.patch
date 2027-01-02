@@ -1,0 +1,567 @@
+diff --git a/lib/cloud_view.dart b/lib/cloud_view.dart
+index 9a70035..24ea507 100644
+--- a/lib/cloud_view.dart
++++ b/lib/cloud_view.dart
+@@ -71,7 +71,7 @@ class _CloudViewState extends State<CloudView> {
+         ]),
+       ],
+       if(busy)...[h.gap(12),const LinearProgressIndicator()],
+-      if(status.isNotEmpty)...[h.gap(12),Text(status,style:const TextStyle(color:gold))],
++      if(status.isNotEmpty)...[h.gap(12),Text(status,style:const TextStyle(color:primaryAccent))],
+     ])),
+     h.gap(16),
+     if(!sync.signedIn)h.surface(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+diff --git a/lib/expansion_views.dart b/lib/expansion_views.dart
+index 53635c4..8e9371b 100644
+--- a/lib/expansion_views.dart
++++ b/lib/expansion_views.dart
+@@ -12,7 +12,7 @@ class ExpansionViews {
+     children: [h.pageHeading(title, subtitle), ...children],
+   );
+   Widget button(String label, VoidCallback? action) => FilledButton.tonal(onPressed: action, child: Text(label));
+-  Widget card(String title, String description, List<Widget> children, {IconData icon = Icons.auto_awesome_outlined, Color accent = gold}) => h.surface(
++  Widget card(String title, String description, List<Widget> children, {IconData icon = Icons.auto_awesome_outlined, Color accent = primaryAccent}) => h.surface(
+     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       Row(children: [h.symbol(icon, accent, size:44), const SizedBox(width:12), Expanded(child:h.headline(title, size:21))]),
+       gap(9), Text(description), gap(12), ...children,
+@@ -26,7 +26,7 @@ class ExpansionViews {
+       h.grid([h.stat(Icons.egg_outlined,'Incubación',egg?.name??'Nido vacío'), h.stat(Icons.pets_outlined,'Criadero','${a.nursery.length}/12'),h.stat(Icons.restaurant_outlined,'Raciones','${s.rations}'),h.stat(Icons.monetization_on_outlined,'Monedas','${s.coins}')],minWidth:140,maxColumns:4),
+       gap(18),
+       if(egg!=null) card('Huevo de ${egg.name}',egg.description,[
+-        h.meter('Incubación',a.eggWarmth,color:gold),gap(12),
++        h.meter('Incubación',a.eggWarmth,color:primaryAccent),gap(12),
+         if(a.eggWarmth<100) button('Mantener temperatura (+25%)',()=>act(s.incubate()))
+         else button('Eclosionar y poner nombre',() => hatchEgg(egg)),
+       ],icon:Icons.egg_outlined)
+@@ -38,7 +38,7 @@ class ExpansionViews {
+       gap(18),h.section('Tus dragones del criadero'),gap(10),
+       if(a.nursery.isEmpty) h.surface(const Text('Tu criadero aún está vacío. El primer huevo te espera.')),
+       h.grid(a.nursery.map((baby)=>card(baby.dragon.name,'${c.kind(baby.dragon.type)?.name??"Dragón"} · ${baby.growth<100?"Cría":"Adulto"}',[
+-        h.meter('Crecimiento',baby.growth),gap(8),h.meter('Alimentación',baby.dragon.hunger,color:gold),gap(8),h.meter('Energía',baby.dragon.energy),gap(8),h.meter('Vínculo',baby.dragon.bond,color:jade),gap(12),
++        h.meter('Crecimiento',baby.growth),gap(8),h.meter('Alimentación',baby.dragon.hunger,color:primaryAccent),gap(8),h.meter('Energía',baby.dragon.energy),gap(8),h.meter('Vínculo',baby.dragon.bond,color:secondaryAccent),gap(12),
+         group([button('Alimentar',()=>act(s.raise(baby,'feed'))),button('Entrenar',()=>act(s.raise(baby,'train'))),button('Descansar y acariciar',()=>act(s.raise(baby,'rest'))), if(baby.growth>=100) button('Elegir compañero',()=>act(s.activateDragon(baby)))]),
+       ],icon:Icons.pets_outlined,accent:h.elementColor(c.kind(baby.dragon.type)?.element??''))).toList()),
+     ]);
+@@ -74,9 +74,9 @@ class ExpansionViews {
+           Text('Ruta de la Academia y la Unión · nivel ${s.level}',style:const TextStyle(color:cream)),
+           gap(12),
+           h.grid(zones.map((z)=>OutlinedButton(
+-            style:OutlinedButton.styleFrom(backgroundColor:z.id==a.location?jade.withValues(alpha:.25):panel.withValues(alpha:.8),side:BorderSide(color:z.id==a.location?gold:border),padding:const EdgeInsets.all(12)),
++            style:OutlinedButton.styleFrom(backgroundColor:z.id==a.location?secondaryAccent.withValues(alpha:.25):panel.withValues(alpha:.8),side:BorderSide(color:z.id==a.location?primaryAccent:border),padding:const EdgeInsets.all(12)),
+             onPressed:s.level>=z.level?()=>act(s.travel(z)):null,
+-            child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(s.level>=z.level?Icons.location_on_outlined:Icons.lock_outline,color:s.level>=z.level?jade:muted),gap(6),Text(z.name,textAlign:TextAlign.center),Text(s.level<z.level?'Nivel ${z.level}':a.explored.contains(z.id)?'Visitado':'Sin descubrir',style:const TextStyle(fontSize:11,color:muted))]),
++            child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(s.level>=z.level?Icons.location_on_outlined:Icons.lock_outline,color:s.level>=z.level?secondaryAccent:muted),gap(6),Text(z.name,textAlign:TextAlign.center),Text(s.level<z.level?'Nivel ${z.level}':a.explored.contains(z.id)?'Visitado':'Sin descubrir',style:const TextStyle(fontSize:11,color:muted))]),
+           )).toList(),minWidth:122,maxColumns:4),
+         ])),
+       ])),
+@@ -98,7 +98,7 @@ class ExpansionViews {
+       ],icon:Icons.shield_outlined);
+     }).toList())
+     else card('Duelo contra ${duelists[a.duelOpponent]}','Turno ${a.duelRound+1} · selecciona tu hechizo.',[
+-      h.meter('Tu resistencia',a.duelHealth,color:jade),gap(12),h.meter('Resistencia del rival',a.rivalHealth,color:const Color(0xFFE38E6C)),gap(16),
++      h.meter('Tu resistencia',a.duelHealth,color:secondaryAccent),gap(12),h.meter('Resistencia del rival',a.rivalHealth,color:const Color(0xFFE38E6C)),gap(16),
+       group(spells.map((spell)=>button(spell,()=>act(s.castSpell(spell)))).toList()),gap(12),
+       OutlinedButton(onPressed:() async {if(await h.confirm('¿Abandonar duelo?','Se registrará una derrota.','Abandonar')&&h.mounted)act(s.abandonDuel());},child:const Text('Abandonar')),
+     ],icon:Icons.shield_outlined),
+@@ -111,7 +111,7 @@ class ExpansionViews {
+       final trust=a.friendships[p.id]??0;
+       return card(p.name,p.description,[
+         h.meter('Confianza',trust),gap(8),
+-        h.badge(trust>=75?'Confianza profunda':trust>=35?'Amistad':'Conocidos',color:jade),gap(10),
++        h.badge(trust>=75?'Confianza profunda':trust>=35?'Amistad':'Conocidos',color:secondaryAccent),gap(10),
+         group([button('Conversar',()=>act(s.socialize(p))),button('Regalar',a.count('Regalo')>0?()=>act(s.socialize(p,gift:true)):null),
+           if(p.romance) button('Declarar sentimientos',trust>=75&&a.partner.isEmpty?()=>act(s.romance(p)):null)]),
+       ],icon:p.romance?Icons.favorite_border:Icons.people_outline);
+@@ -125,7 +125,7 @@ class ExpansionViews {
+       button('Comprar · ${item.price} monedas',s.coins>=item.price?()=>act(s.buySupply(item)):null),
+     ],icon: item.name=='Regalo'?Icons.card_giftcard:Icons.inventory_2_outlined)).toList()),
+     gap(16),h.section('Objetos y materiales'),gap(10),
+-    h.surface(group(shopItems.map((i)=>h.badge('${i.name}: ${i.name=="Ración"?s.rations:a.count(i.name)}',color:jade)).toList())),
++    h.surface(group(shopItems.map((i)=>h.badge('${i.name}: ${i.name=="Ración"?s.rations:a.count(i.name)}',color:secondaryAccent)).toList())),
+     gap(12),button('Ir al criadero de dragones',()=>h.go('criadero')),
+   ]);
+   Widget activities() => page('Vida académica','Realiza tareas, supera exámenes y consigue nuevas recompensas. Las misiones diarias se renuevan con la fecha del dispositivo.',[
+@@ -164,7 +164,7 @@ class ExpansionViews {
+         for(var i=0;i<questions.length;i++) ...[
+           Text('${i+1}. ${questions[i].question}',style:const TextStyle(color:cream,fontWeight:FontWeight.bold)),gap(6),
+           for(var j=0;j<questions[i].options.length;j++) Padding(padding:const EdgeInsets.only(bottom:5),child:OutlinedButton(
+-            style:OutlinedButton.styleFrom(backgroundColor:selected[i]==j?jade.withValues(alpha:.24):null),
++            style:OutlinedButton.styleFrom(backgroundColor:selected[i]==j?secondaryAccent.withValues(alpha:.24):null),
+             onPressed:()=>refresh(()=>selected[i]=j),child:Text(questions[i].options[j]),
+           )),
+           gap(12),
+diff --git a/lib/house_test.dart b/lib/house_test.dart
+index 1941476..309d3ce 100644
+--- a/lib/house_test.dart
++++ b/lib/house_test.dart
+@@ -3,6 +3,7 @@ import 'dart:math';
+ import 'package:flutter/material.dart';
+ 
+ import 'game.dart';
++import 'nexus_theme.dart';
+ 
+ /// The order here defines the hidden elemental affinity of each answer.
+ const houseQuizIds = <String>[
+@@ -296,12 +297,12 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   int? winner;
+   bool tie = false;
+ 
+-  static const _gold = Color(0xFFD4B77A);
+-  static const _ink = Color(0xFF0E1714);
+-  static const _panel = Color(0xFF192923);
+-  static const _border = Color(0xFF344A40);
+-  static const _cream = Color(0xFFF4EDDA);
+-  static const _muted = Color(0xFFAEBCB2);
++  static const _accent = nexusPrimary;
++  static const _ink = nexusBackground;
++  static const _panel = nexusSurface;
++  static const _border = nexusBorder;
++  static const _cream = nexusForeground;
++  static const _muted = nexusMuted;
+ 
+   @override
+   void dispose() {
+@@ -395,8 +396,8 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   Widget answerTile(String label, {required bool selected, required VoidCallback onTap}) => Padding(
+     padding: const EdgeInsets.only(bottom: 9),
+     child: Material(
+-      color: selected ? _gold.withValues(alpha: .13) : _panel,
+-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13), side: BorderSide(color: selected ? _gold : _border, width: selected ? 1.5 : 1)),
++      color: selected ? _accent.withValues(alpha: .13) : _panel,
++      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13), side: BorderSide(color: selected ? _accent : _border, width: selected ? 1.5 : 1)),
+       child: InkWell(
+         borderRadius: BorderRadius.circular(13),
+         onTap: onTap,
+@@ -406,7 +407,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+           child: Padding(
+             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+             child: Row(children: [
+-              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: selected ? _gold : _muted, size: 23),
++              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: selected ? _accent : _muted, size: 23),
+               const SizedBox(width: 12),
+               Expanded(child: Text(label, style: const TextStyle(color: _cream, fontSize: 15, height: 1.4))),
+             ]),
+@@ -422,13 +423,13 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+         Row(children: [
+-          const Icon(Icons.auto_awesome_outlined, color: _gold),
++          const Icon(Icons.auto_awesome_outlined, color: _accent),
+           const SizedBox(width: 8),
+-          Expanded(child: Text('Pregunta ${step + 1} de ${widget.questions.length}', style: const TextStyle(color: _gold, fontWeight: FontWeight.w600))),
++          Expanded(child: Text('Pregunta ${step + 1} de ${widget.questions.length}', style: const TextStyle(color: _accent, fontWeight: FontWeight.w600))),
+           Text('${session.answers.where((a) => a != null).length}/${widget.questions.length}', style: const TextStyle(color: _muted)),
+         ]),
+         const SizedBox(height: 12),
+-        ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: session.answers.where((a) => a != null).length / widget.questions.length, minHeight: 8, color: _gold, backgroundColor: _border)),
++        ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: session.answers.where((a) => a != null).length / widget.questions.length, minHeight: 8, color: _accent, backgroundColor: _border)),
+         const SizedBox(height: 25),
+         heading(question.prompt, 'Elige la respuesta que más te represente. No hay respuestas correctas o incorrectas.'),
+         const SizedBox(height: 22),
+@@ -448,7 +449,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   Widget tieView() => Column(
+     crossAxisAlignment: CrossAxisAlignment.stretch,
+     children: [
+-      const Icon(Icons.auto_awesome, size: 50, color: _gold),
++      const Icon(Icons.auto_awesome, size: 50, color: _accent),
+       const SizedBox(height: 18),
+       heading('Los elementos están en equilibrio', 'Dos o más afinidades tienen la misma fuerza. Elige la cualidad que mejor describe tu esencia.'),
+       const SizedBox(height: 22),
+@@ -465,7 +466,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   Widget resultView(int index) {
+     final house = widget.content.house(houseQuizIds[index]);
+     if (house == null) return const Text('No se pudo encontrar la casa en el registro de Nexus.');
+-    final color = Color(int.tryParse(house.color.replaceFirst('#', 'FF'), radix: 16) ?? 0xFFD4B77A);
++    final color = Color(int.tryParse(house.color.replaceFirst('#', 'FF'), radix: 16) ?? nexusPrimary.toARGB32());
+     final secondary = session.secondary(index).map((i) => widget.content.house(houseQuizIds[i])?.id ?? houseQuizIds[i]).join(' · ');
+     final changing = widget.currentHouseId != null && widget.currentHouseId != house.id;
+     final same = widget.currentHouseId == house.id;
+diff --git a/lib/main.dart b/lib/main.dart
+index 85f1f70..ed84a1e 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -4,6 +4,7 @@ import 'welcome.dart';
+ import 'hatching.dart';
+ import 'dragon_idle.dart';
+ import 'house_test.dart';
++import 'nexus_theme.dart';
+ 
+ import 'game.dart';
+ import 'storage.dart';
+@@ -15,13 +16,13 @@ part 'expansion_views.dart';
+ 
+ part 'house_gallery.dart';
+ 
+-const ink = Color(0xFF0E1714);
+-const panel = Color(0xFF192923);
+-const gold = Color(0xFFD4B77A);
+-const jade = Color(0xFF83C19E);
+-const muted = Color(0xFFAEBCB2);
+-const border = Color(0xFF344A40);
+-const cream = Color(0xFFF4EDDA);
++const ink = nexusBackground;
++const panel = nexusSurface;
++const primaryAccent = nexusPrimary;
++const secondaryAccent = nexusSecondary;
++const muted = nexusMuted;
++const border = nexusBorder;
++const cream = nexusForeground;
+ 
+ Future<void> main() async {
+   WidgetsFlutterBinding.ensureInitialized();
+@@ -78,12 +79,14 @@ class NexusApp extends StatelessWidget {
+       scaffoldBackgroundColor: ink,
+       colorScheme:
+           ColorScheme.fromSeed(
+-            seedColor: jade,
++            seedColor: secondaryAccent,
+             brightness: Brightness.dark,
+           ).copyWith(
+-            primary: gold,
++            primary: primaryAccent,
+             onPrimary: ink,
+-            secondary: jade,
++            secondaryContainer: nexusSelected,
++            onSecondaryContainer: cream,
++            secondary: secondaryAccent,
+             surface: panel,
+             onSurface: cream,
+             outline: border,
+@@ -129,7 +132,7 @@ class NexusApp extends StatelessWidget {
+         ),
+         focusedBorder: OutlineInputBorder(
+           borderRadius: BorderRadius.circular(12),
+-          borderSide: const BorderSide(color: gold),
++          borderSide: const BorderSide(color: primaryAccent),
+         ),
+       ),
+       filledButtonTheme: FilledButtonThemeData(
+@@ -284,12 +287,12 @@ class _NexusShellState extends State<NexusShell> {
+   }
+ 
+   Color houseColor(House h) => Color(
+-    int.tryParse(h.color.replaceFirst('#', 'FF'), radix: 16) ?? 0xFFD4B77A,
++    int.tryParse(h.color.replaceFirst('#', 'FF'), radix: 16) ?? nexusPrimary.toARGB32(),
+   );
+   Color elementColor(String element) => switch (element) {
+     'Agua' => const Color(0xFF83BFE1),
+     'Tierra' => const Color(0xFF8CCB92),
+-    'Luz' => gold,
++    'Luz' => const Color(0xFFE4C67F),
+     'Oscuridad' => const Color(0xFFB8A8E3),
+     'Fuego' => const Color(0xFFE38E6C),
+     'Aire' => const Color(0xFFB8DCE8),
+@@ -317,7 +320,7 @@ class _NexusShellState extends State<NexusShell> {
+       fontFamilyFallback: const ['Georgia', 'serif'],
+     ),
+   );
+-  Widget label(String text, {Color color = gold}) => Text(
++  Widget label(String text, {Color color = primaryAccent}) => Text(
+     text.toUpperCase(),
+     style: TextStyle(
+       color: color,
+@@ -340,7 +343,7 @@ class _NexusShellState extends State<NexusShell> {
+     ),
+     child: child,
+   );
+-  Widget badge(String text, {Color color = gold}) => Container(
++  Widget badge(String text, {Color color = primaryAccent}) => Container(
+     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+     decoration: BoxDecoration(
+       color: color.withValues(alpha: .12),
+@@ -405,7 +408,7 @@ class _NexusShellState extends State<NexusShell> {
+     ),
+     child: Icon(icon, color: color, size: size * .50),
+   );
+-  Widget meter(String title, int value, {Color color = jade}) => Column(
++  Widget meter(String title, int value, {Color color = secondaryAccent}) => Column(
+     crossAxisAlignment: CrossAxisAlignment.start,
+     children: [
+       Row(
+@@ -445,7 +448,12 @@ class _NexusShellState extends State<NexusShell> {
+       children: [
+         ClipRRect(
+           borderRadius: BorderRadius.circular(14),
+-          child: Image.asset('assets/icon.png', height: 48, width: 48),
++          child: Image.asset(
++            nexusCrest,
++            height: 48,
++            width: 48,
++            semanticLabel: 'Escudo de Academia Nexus',
++          ),
+         ),
+         const SizedBox(width: 12),
+         Expanded(
+@@ -455,7 +463,7 @@ class _NexusShellState extends State<NexusShell> {
+               const Text(
+                 'NEXUS',
+                 style: TextStyle(
+-                  color: gold,
++                  color: primaryAccent,
+                   fontSize: 25,
+                   letterSpacing: 4,
+                   fontWeight: FontWeight.w800,
+@@ -486,8 +494,8 @@ class _NexusShellState extends State<NexusShell> {
+             child: ListTile(
+               dense: false,
+               selected: page == d.id,
+-              selectedColor: gold,
+-              selectedTileColor: const Color(0xFF294137),
++              selectedColor: primaryAccent,
++              selectedTileColor: nexusSelected,
+               shape: RoundedRectangleBorder(
+                 borderRadius: BorderRadius.circular(12),
+               ),
+@@ -529,7 +537,7 @@ class _NexusShellState extends State<NexusShell> {
+             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+           ),
+           actions: [
+-            Padding(padding:const EdgeInsets.only(right:4), child: Row(mainAxisSize:MainAxisSize.min,children:[Icon(state.adventure.phase=='Noche'?Icons.dark_mode_outlined:Icons.wb_sunny_outlined,size:16,color:gold),const SizedBox(width:4),Text(state.adventure.clock, style: const TextStyle(color: gold, fontSize: 12))])),
++            Padding(padding:const EdgeInsets.only(right:4), child: Row(mainAxisSize:MainAxisSize.min,children:[Icon(state.adventure.phase=='Noche'?Icons.dark_mode_outlined:Icons.wb_sunny_outlined,size:16,color:primaryAccent),const SizedBox(width:4),Text(state.adventure.clock, style: const TextStyle(color: primaryAccent, fontSize: 12))])),
+             IconButton(
+               onPressed: () => go('perfil'),
+               tooltip: 'Mi perfil',
+@@ -572,7 +580,7 @@ class _NexusShellState extends State<NexusShell> {
+                                 children: [
+                                   Text(
+                                     storageWarning!,
+-                                    style: const TextStyle(color: gold),
++                                    style: const TextStyle(color: primaryAccent),
+                                   ),
+                                   TextButton(
+                                     onPressed: persist,
+@@ -597,8 +605,8 @@ class _NexusShellState extends State<NexusShell> {
+             ? null
+             : NavigationBar(
+                 selectedIndex: selected < 0 ? 4 : selected,
+-                backgroundColor: const Color(0xFF14211B),
+-                indicatorColor: const Color(0xFF365243),
++                backgroundColor: nexusSurface,
++                indicatorColor: nexusSelected,
+                 labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                 onDestinationSelected: (i) {
+                   if (i == 4) {
+@@ -659,7 +667,7 @@ class _NexusShellState extends State<NexusShell> {
+   Widget stat(IconData icon, String title, String value) => surface(
+     Row(
+       children: [
+-        symbol(icon, jade, size: 42),
++        symbol(icon, secondaryAccent, size: 42),
+         const SizedBox(width: 10),
+         Expanded(
+           child: Column(
+@@ -710,7 +718,7 @@ class _NexusShellState extends State<NexusShell> {
+                       colors: [
+                         ink.withValues(alpha: .96),
+                         ink.withValues(alpha: .66),
+-                        state.adventure.phase == 'Noche' ? const Color(0xFF131A3A).withValues(alpha: .75) : ink.withValues(alpha: .30),
++                        state.adventure.phase == 'Noche' ? const Color(0xFF211533).withValues(alpha: .75) : ink.withValues(alpha: .30),
+                       ],
+                       begin: Alignment.centerLeft,
+                       end: Alignment.centerRight,
+@@ -809,7 +817,7 @@ class _NexusShellState extends State<NexusShell> {
+                 borderRadius: BorderRadius.circular(10),
+                 child: LinearProgressIndicator(
+                   value: state.levelProgress,
+-                  color: jade,
++                  color: secondaryAccent,
+                   backgroundColor: border,
+                   minHeight: 9,
+                 ),
+@@ -892,7 +900,7 @@ class _NexusShellState extends State<NexusShell> {
+         Column(
+           crossAxisAlignment: CrossAxisAlignment.start,
+           children: [
+-            symbol(icon, gold, size: 45),
++            symbol(icon, primaryAccent, size: 45),
+             gap(12),
+             headline(title, size: 20),
+             gap(6),
+@@ -951,7 +959,7 @@ class _NexusShellState extends State<NexusShell> {
+               value: content.lessons.isEmpty
+                   ? 0
+                   : state.completed.length / content.lessons.length,
+-              color: jade,
++              color: secondaryAccent,
+               backgroundColor: border,
+               minHeight: 7,
+             ),
+@@ -968,13 +976,13 @@ class _NexusShellState extends State<NexusShell> {
+                   children: [
+                     Row(
+                       children: [
+-                        symbol(Icons.auto_stories_outlined, gold, size: 44),
++                        symbol(Icons.auto_stories_outlined, primaryAccent, size: 44),
+                         const Spacer(),
+                         badge(
+                           state.completed.contains(l.id)
+                               ? 'Superada'
+                               : '+${l.xp} XP',
+-                          color: state.completed.contains(l.id) ? jade : gold,
++                          color: state.completed.contains(l.id) ? secondaryAccent : primaryAccent,
+                         ),
+                       ],
+                     ),
+@@ -1040,10 +1048,10 @@ class _NexusShellState extends State<NexusShell> {
+                         child: OutlinedButton(
+                           style: OutlinedButton.styleFrom(
+                             side: BorderSide(
+-                              color: selected == i ? gold : border,
++                              color: selected == i ? primaryAccent : border,
+                             ),
+                             backgroundColor: selected == i
+-                                ? gold.withValues(alpha: .14)
++                                ? primaryAccent.withValues(alpha: .14)
+                                 : null,
+                           ),
+                           onPressed: () => setDialog(() {
+@@ -1199,7 +1207,7 @@ class _NexusShellState extends State<NexusShell> {
+                       ],
+                     ),
+                     gap(18),
+-                    meter('Alimentación', d.hunger, color: gold),
++                    meter('Alimentación', d.hunger, color: primaryAccent),
+                     gap(14),
+                     meter('Energía', d.energy),
+                     gap(14),
+@@ -1210,7 +1218,7 @@ class _NexusShellState extends State<NexusShell> {
+                       runSpacing: 8,
+                       children: [
+                         badge('${state.rations} raciones'),
+-                        badge('${state.training} entrenamientos', color: jade),
++                        badge('${state.training} entrenamientos', color: secondaryAccent),
+                       ],
+                     ),
+                   ],
+@@ -1301,7 +1309,7 @@ class _NexusShellState extends State<NexusShell> {
+         Column(
+           crossAxisAlignment: CrossAxisAlignment.start,
+           children: [
+-            Icon(icon, color: gold, size: 28),
++            Icon(icon, color: primaryAccent, size: 28),
+             gap(8),
+             headline(title, size: 20),
+             gap(5),
+@@ -1376,7 +1384,7 @@ class _NexusShellState extends State<NexusShell> {
+             children: [
+               symbol(
+                 Icons.auto_awesome_outlined,
+-                claimed ? jade : gold,
++                claimed ? secondaryAccent : primaryAccent,
+                 size: 45,
+               ),
+               const SizedBox(width: 12),
+@@ -1398,8 +1406,8 @@ class _NexusShellState extends State<NexusShell> {
+             runSpacing: 8,
+             children: [
+               badge('+${m.xp} XP'),
+-              badge('+${m.coins} monedas', color: jade),
+-              if (claimed) badge('Completada', color: jade),
++              badge('+${m.coins} monedas', color: secondaryAccent),
++              if (claimed) badge('Completada', color: secondaryAccent),
+             ],
+           ),
+           if (!claimed) ...[
+@@ -1455,7 +1463,7 @@ class _NexusShellState extends State<NexusShell> {
+               gap(10),
+               LinearProgressIndicator(
+                 value: state.claimed.length / missions.length,
+-                color: jade,
++                color: secondaryAccent,
+                 backgroundColor: border,
+                 minHeight: 8,
+               ),
+@@ -1527,7 +1535,7 @@ class _NexusShellState extends State<NexusShell> {
+                     Text(m.description),
+                     gap(10),
+                     if (state.visited.contains(m.id)) ...[
+-                      badge('Explorado', color: jade),
++                      badge('Explorado', color: secondaryAccent),
+                       gap(8),
+                     ],
+                     OutlinedButton(
+@@ -1644,7 +1652,7 @@ class _NexusShellState extends State<NexusShell> {
+                         gap(6),
+                         Text(
+                           e.subtitle,
+-                          style: const TextStyle(color: gold, fontSize: 13),
++                          style: const TextStyle(color: primaryAccent, fontSize: 13),
+                         ),
+                         gap(10),
+                         Text(
+@@ -1744,7 +1752,7 @@ class _NexusShellState extends State<NexusShell> {
+                 (m) => surface(
+                   Row(
+                     children: [
+-                      symbol(Icons.workspace_premium_outlined, gold, size: 43),
++                      symbol(Icons.workspace_premium_outlined, primaryAccent, size: 43),
+                       const SizedBox(width: 12),
+                       Expanded(
+                         child: Text(
+@@ -1922,14 +1930,14 @@ class _NexusShellState extends State<NexusShell> {
+                 children: [
+                   CircleAvatar(
+                     radius: 32,
+-                    backgroundColor: const Color(0xFF365747),
++                    backgroundColor: nexusSelected,
+                     child: Text(
+                       state.name.isEmpty
+                           ? '?'
+                           : String.fromCharCode(state.name.runes.first)
+                                 .toUpperCase(),
+                       style: const TextStyle(
+-                        color: gold,
++                        color: primaryAccent,
+                         fontSize: 29,
+                         fontWeight: FontWeight.w600,
+                       ),
+diff --git a/lib/nexus_theme.dart b/lib/nexus_theme.dart
+new file mode 100644
+index 0000000..6f55be2
+--- /dev/null
++++ b/lib/nexus_theme.dart
+@@ -0,0 +1,11 @@
++import 'package:flutter/material.dart';
++
++const nexusBackground = Color(0xFF151020);
++const nexusSurface = Color(0xFF21182E);
++const nexusPrimary = Color(0xFFCAB0FA);
++const nexusSecondary = Color(0xFFB79AE8);
++const nexusMuted = Color(0xFFC6B8D5);
++const nexusBorder = Color(0xFF443557);
++const nexusForeground = Color(0xFFF4EDF9);
++const nexusSelected = Color(0xFF37264F);
++const nexusCrest = 'assets/casas/escudo-nexus.png';
+diff --git a/lib/welcome.dart b/lib/welcome.dart
+index 6db0b81..1a3b00a 100644
+--- a/lib/welcome.dart
++++ b/lib/welcome.dart
+@@ -1,6 +1,8 @@
+ import 'package:flutter/material.dart';
+ import 'package:video_player/video_player.dart';
+ 
++import 'nexus_theme.dart';
++
+ /// The introduction never writes, resets or migrates game progress.
+ class NexusWelcome extends StatefulWidget {
+   final Widget child;
+@@ -249,7 +251,9 @@ class _CinematicState extends State<_Cinematic>
+                   mainAxisSize: MainAxisSize.min,
+                   children: [
+                     _art(),
+-                    const SizedBox(height: 22),
++                    const SizedBox(height: 18),
++                    Image.asset(nexusCrest, height: 58, width: 58, excludeFromSemantics: true),
++                    const SizedBox(height: 6),
+                     Text(
+                       'Academia Nexus',
+                       textAlign: TextAlign.center,
+@@ -257,7 +261,7 @@ class _CinematicState extends State<_Cinematic>
+                     ),
+                     const SizedBox(height: 8),
+                     const Text('Animus, ars, et vis',
+-                        style: TextStyle(color: Color(0xFFD4B77A))),
++                        style: TextStyle(color: nexusPrimary)),
+                     const SizedBox(height: 22),
+                     Wrap(
+                       alignment: WrapAlignment.center,
