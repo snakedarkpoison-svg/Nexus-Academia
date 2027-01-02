@@ -98,6 +98,8 @@ jobs:
           test -s assets/Nexus_Aerys_eclosion.mp4
           cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_eclosion.mp4" assets/Nexus_Noctharis_eclosion.mp4
           test -s assets/Nexus_Noctharis_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aquarys_eclosion.mp4" assets/Nexus_Aquarys_eclosion.mp4
+          test -s assets/Nexus_Aquarys_eclosion.mp4
 
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
