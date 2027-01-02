@@ -38,6 +38,11 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.jpg" assets/Nexus_Ignaris_dragon_adulto.jpg
           test -s assets/Nexus_Ignaris_dragon_adulto.mp4
           test -s assets/Nexus_Ignaris_dragon_adulto.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-care.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.mp4" assets/Nexus_Ignaris_acariciar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.jpg" assets/Nexus_Ignaris_acariciar.jpg
+          test -s assets/Nexus_Ignaris_acariciar.mp4
+          test -s assets/Nexus_Ignaris_acariciar.jpg
 
       - uses: actions/setup-java@v4
         with:
