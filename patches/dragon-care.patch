@@ -1,8 +1,8 @@
 diff --git a/lib/dragon_idle.dart b/lib/dragon_idle.dart
-index 3414f56..770b31d 100644
+index 3414f56..7b23114 100644
 --- a/lib/dragon_idle.dart
 +++ b/lib/dragon_idle.dart
-@@ -16,14 +16,32 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
+@@ -16,14 +16,36 @@ const dragonIdleMedia = <String, DragonIdleMedia>{
  
  DragonIdleMedia? dragonIdleMediaFor(String element) => dragonIdleMedia[element];
  
@@ -12,6 +12,10 @@ index 3414f56..770b31d 100644
 +    'pet': DragonIdleMedia(
 +      'assets/Nexus_Ignaris_acariciar.mp4',
 +      'assets/Nexus_Ignaris_acariciar.jpg',
++    ),
++    'feed': DragonIdleMedia(
++      'assets/Nexus_Ignaris_alimentar.mp4',
++      'assets/Nexus_Ignaris_alimentar.jpg',
 +    ),
 +  },
 +};
@@ -35,7 +39,7 @@ index 3414f56..770b31d 100644
    });
  
    @override
-@@ -40,6 +58,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -40,6 +62,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
    bool _sound = false;
    bool _wantPlay = false;
    bool _foreground = true;
@@ -43,7 +47,7 @@ index 3414f56..770b31d 100644
  
    @override
    void initState() {
-@@ -63,7 +82,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -63,7 +86,7 @@ class _DragonIdleViewState extends State<DragonIdleView>
      try {
        await controller.initialize().timeout(const Duration(seconds: 15));
        if (!mounted) return;
@@ -52,7 +56,7 @@ index 3414f56..770b31d 100644
        if (!mounted) return;
        await controller.setVolume(0);
        if (!mounted) return;
-@@ -84,6 +103,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -84,6 +107,13 @@ class _DragonIdleViewState extends State<DragonIdleView>
          _playing = value.isPlaying;
        });
      }
@@ -66,7 +70,7 @@ index 3414f56..770b31d 100644
    }
  
    Future<void> _play() async {
-@@ -203,3 +229,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
+@@ -203,3 +233,53 @@ class _DragonIdleViewState extends State<DragonIdleView>
      );
    }
  }
@@ -189,56 +193,65 @@ index b2848d4..56e02b6 100644
      final name = await askText(
        'Vínculo con ${kind.name}',
 diff --git a/pubspec.yaml b/pubspec.yaml
-index 3f41e9b..00ca66a 100644
+index 3f41e9b..bec5fe0 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
-@@ -29,3 +29,5 @@ flutter:
+@@ -29,3 +29,7 @@ flutter:
      - assets/Nexus_Terraris_eclosion.mp4
      - assets/Nexus_Ignaris_dragon_adulto.mp4
      - assets/Nexus_Ignaris_dragon_adulto.jpg
 +    - assets/Nexus_Ignaris_acariciar.mp4
 +    - assets/Nexus_Ignaris_acariciar.jpg
++    - assets/Nexus_Ignaris_alimentar.mp4
++    - assets/Nexus_Ignaris_alimentar.jpg
 diff --git a/test/dragon_care_test.dart b/test/dragon_care_test.dart
 new file mode 100644
-index 0000000..8bb17bc
+index 0000000..56ecbf1
 --- /dev/null
 +++ b/test/dragon_care_test.dart
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,45 @@
 +import 'package:flutter/material.dart';
 +import 'package:flutter_test/flutter_test.dart';
 +import 'package:nexus_academia/dragon_idle.dart';
 +
 +void main() {
-+  test('La caricia de Ignaris solo se asigna a Fuego y Acariciar', () {
++  test('Ignaris usa cinemáticas distintas para Acariciar y Alimentar', () {
 +    final media = dragonCareMediaFor('Fuego', 'pet');
 +    expect(media?.video, 'assets/Nexus_Ignaris_acariciar.mp4');
 +    expect(media?.poster, 'assets/Nexus_Ignaris_acariciar.jpg');
 +    expect(dragonCareMediaFor('Tierra', 'pet'), isNull);
-+    expect(dragonCareMediaFor('Fuego', 'feed'), isNull);
++    final feed = dragonCareMediaFor('Fuego', 'feed');
++    expect(feed?.video, 'assets/Nexus_Ignaris_alimentar.mp4');
++    expect(feed?.poster, 'assets/Nexus_Ignaris_alimentar.jpg');
++    expect(dragonCareMediaFor('Tierra', 'feed'), isNull);
 +    expect(dragonCareMediaFor('Fuego', 'train'), isNull);
 +    expect(dragonCareMediaFor('Fuego', 'rest'), isNull);
 +    expect(dragonIdleMediaFor('Fuego')?.video, 'assets/Nexus_Ignaris_dragon_adulto.mp4');
 +  });
 +
-+  testWidgets('La caricia puede cerrarse aunque el vídeo no esté disponible', (tester) async {
-+    final media = dragonCareMediaFor('Fuego', 'pet')!;
++  for (final action in ['pet', 'feed']) {
++    final title = action == 'pet' ? 'Acariciar a Varkhazar' : 'Alimentar a Varkhazar';
++    final message = action == 'pet' ? 'Vínculo fortalecido.' : 'Dragón alimentado. −1 ración.';
++    testWidgets('La acción $action puede cerrarse aunque el vídeo no esté disponible', (tester) async {
++    final media = dragonCareMediaFor('Fuego', action)!;
 +    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
 +      TextButton(onPressed: () {
 +        showDialog<void>(context: context,
 +          builder: (_) => DragonCareDialog(
 +            media: media,
-+            title: 'Acariciar a Varkhazar',
-+            message: 'Vínculo fortalecido.',
++            title: title,
++            message: message,
 +            enablePlayback: false,
 +          ));
 +      }, child: const Text('Abrir')))));
 +    await tester.tap(find.text('Abrir'));
 +    await tester.pumpAndSettle();
-+    expect(find.text('Acariciar a Varkhazar'), findsOneWidget);
-+    expect(find.text('Vínculo fortalecido.'), findsOneWidget);
++    expect(find.text(title), findsOneWidget);
++    expect(find.text(message), findsOneWidget);
 +    await tester.tap(find.text('Volver a mi dragón'));
 +    await tester.pumpAndSettle();
-+    expect(find.text('Acariciar a Varkhazar'), findsNothing);
++    expect(find.text(title), findsNothing);
 +    expect(tester.takeException(), isNull);
-+  });
++    });
++  }
 +}
