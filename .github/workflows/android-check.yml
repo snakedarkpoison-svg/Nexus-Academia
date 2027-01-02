@@ -73,6 +73,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Noctharis_alimentar.jpg" assets/Nexus_Noctharis_alimentar.jpg
           test -s assets/Nexus_Noctharis_alimentar.mp4
           test -s assets/Nexus_Noctharis_alimentar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-gallery.patch"
+          cp -R "$GITHUB_WORKSPACE/media/casas" assets/
 
       - uses: actions/setup-java@v4
         with:

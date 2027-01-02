@@ -1,0 +1,1020 @@
+diff --git a/lib/house_gallery.dart b/lib/house_gallery.dart
+new file mode 100644
+index 0000000..517faf9
+--- /dev/null
++++ b/lib/house_gallery.dart
+@@ -0,0 +1,506 @@
++part of 'main.dart';
++
++const _galleryInk = Color(0xFF151522);
++const _galleryLine = Color(0xFF40374F);
++const _galleryLavender = Color(0xFFD8C5FB);
++const _galleryMuted = Color(0xFFC5BCD4);
++const _galleryHero = 'assets/casas/academia.webp';
++
++String _houseArt(House house) => 'assets/casas/${house.id.toLowerCase()}.webp';
++
++extension _HouseGallery on _NexusShellState {
++  Widget housesView() => Column(
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      _GalleryBanner(
++        image: _galleryHero,
++        label: 'Animus, ars, et vis',
++        title: 'Elige tu casa elemental',
++        description: 'Conoce las seis casas, descubre sus dragones y encuentra tu afinidad.',
++        children: [
++          _galleryPrimary(
++            icon: Icons.explore_outlined,
++            title: 'Test rápido · 7 preguntas',
++            onPressed: () => beginHouseTest(quick: true),
++          ),
++          OutlinedButton.icon(
++            onPressed: beginHouseTest,
++            icon: const Icon(Icons.auto_awesome_outlined),
++            label: Text(
++              state.houseId == null
++                  ? 'Iniciar test de afinidad'
++                  : 'Hacer test de afinidad',
++            ),
++          ),
++        ],
++      ),
++      gap(24),
++      section('Casas elementales'),
++      gap(4),
++      const Text(
++        'Abre una casa para ver sus dragones y la eclosión de su huevo.',
++      ),
++      gap(14),
++      grid(
++        content.houses.map(_houseTile).toList(),
++        minWidth: 140,
++        maxColumns: 3,
++      ),
++      gap(24),
++      OutlinedButton.icon(
++        onPressed: () => go('cinematicas'),
++        icon: const Icon(Icons.movie_outlined),
++        label: const Text('Explorar cinemáticas de dragones'),
++      ),
++    ],
++  );
++
++  Widget _houseTile(House house) {
++    final color = houseColor(house);
++    final chosen = state.houseId == house.id;
++    return Material(
++      color: _galleryInk,
++      clipBehavior: Clip.antiAlias,
++      shape: RoundedRectangleBorder(
++        borderRadius: BorderRadius.circular(13),
++        side: BorderSide(color: chosen ? color : _galleryLine),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          Semantics(
++            button: true,
++            label: 'Explorar ${house.id}',
++            onTap: () => _openHouse(house),
++            excludeSemantics: true,
++            child: InkWell(
++              onTap: () => _openHouse(house),
++              child: SizedBox(
++                height: 190,
++                child: Stack(
++                  fit: StackFit.expand,
++                  children: [
++                    Image.asset(
++                      _houseArt(house),
++                      fit: BoxFit.cover,
++                      alignment: const Alignment(0, -.18),
++                    ),
++                    const DecoratedBox(
++                      decoration: BoxDecoration(
++                        gradient: LinearGradient(
++                          begin: Alignment.topCenter,
++                          end: Alignment.bottomCenter,
++                          colors: [Colors.transparent, Color(0xEC10101E)],
++                          stops: [.28, 1],
++                        ),
++                      ),
++                    ),
++                    Padding(
++                      padding: const EdgeInsets.all(12),
++                      child: Column(
++                        crossAxisAlignment: CrossAxisAlignment.start,
++                        children: [
++                          _GalleryIcon(
++                            icon: elementIcon(house.element),
++                            color: color,
++                          ),
++                          const Spacer(),
++                          label(house.element, color: color),
++                          gap(3),
++                          Text(
++                            house.id,
++                            maxLines: 1,
++                            overflow: TextOverflow.ellipsis,
++                            style: const TextStyle(
++                              fontFamilyFallback: ['Georgia', 'serif'],
++                              color: Colors.white,
++                              fontSize: 24,
++                              height: 1.15,
++                            ),
++                          ),
++                          if (chosen) ...[
++                            gap(4),
++                            Text('Tu casa', style: TextStyle(color: color)),
++                          ],
++                        ],
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++            ),
++          ),
++          if (!chosen)
++            TextButton(
++              onPressed: () => chooseHouse(house),
++              child: Text('Elegir ${house.id}'),
++            )
++          else
++            const Padding(
++              padding: EdgeInsets.symmetric(vertical: 14, horizontal: 8),
++              child: Text(
++                'Casa elegida',
++                textAlign: TextAlign.center,
++                style: TextStyle(color: _galleryMuted),
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++
++  Future<void> _openHouse(House house) => Navigator.of(context).push<void>(
++    MaterialPageRoute<void>(
++      builder: (context) => _HouseDetails(
++        house: house,
++        color: houseColor(house),
++        icon: elementIcon(house.element),
++        dragons: content.kinds
++            .where((kind) => kind.element == house.element)
++            .toList(),
++        isCurrentHouse: state.houseId == house.id,
++        enablePlayback: widget.enableCinematicPlayback,
++        onChoose: () {
++          Navigator.of(context).pop();
++          chooseHouse(house);
++        },
++      ),
++    ),
++  );
++
++  Widget cinematicsView() => Column(
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      _GalleryBanner(
++        image: _galleryHero,
++        label: 'Biblioteca de escenas',
++        title: 'Cinemáticas de dragones',
++        description: 'Revisa las acciones de Carmesí y la escena de Noctharis.',
++        children: [
++          OutlinedButton.icon(
++            onPressed: () => go('casas'),
++            icon: const Icon(Icons.shield_outlined),
++            label: const Text('Ver eclosiones por casa'),
++          ),
++        ],
++      ),
++      gap(20),
++      for (final house in content.houses)
++        if (dragonCareMedia.containsKey(house.element)) ...[
++          section(house.id),
++          gap(8),
++          for (final action in _galleryActions.entries)
++            if (dragonCareMediaFor(house.element, action.key)
++                case final media?) ...[
++              ListTile(
++                tileColor: _galleryInk,
++                shape: RoundedRectangleBorder(
++                  borderRadius: BorderRadius.circular(10),
++                  side: const BorderSide(color: _galleryLine),
++                ),
++                leading: Icon(action.value.$2, color: _galleryLavender),
++                title: Text(action.value.$1),
++                subtitle: Text(house.element == 'Fuego' ? 'Carmesí' : house.id),
++                trailing: const Icon(Icons.play_circle_outline),
++                onTap: () => _previewGalleryVideo(
++                  context,
++                  title: '${action.value.$1} · ${house.id}',
++                  media: media,
++                  enablePlayback: widget.enableCinematicPlayback,
++                ),
++              ),
++              gap(8),
++            ],
++          gap(12),
++        ],
++    ],
++  );
++}
++
++const _galleryActions = <String, (String, IconData)>{
++  'pet': ('Acariciar', Icons.favorite_border),
++  'feed': ('Alimentar', Icons.restaurant_outlined),
++  'train': ('Entrenar', Icons.fitness_center_outlined),
++  'rest': ('Descansar', Icons.dark_mode_outlined),
++  'fly': ('Volar', Icons.air),
++};
++
++FilledButton _galleryPrimary({
++  required IconData icon,
++  required String title,
++  required VoidCallback onPressed,
++}) => FilledButton.icon(
++  style: FilledButton.styleFrom(
++    backgroundColor: _galleryLavender,
++    foregroundColor: _galleryInk,
++  ),
++  onPressed: onPressed,
++  icon: Icon(icon),
++  label: Text(title),
++);
++
++class _GalleryIcon extends StatelessWidget {
++  final IconData icon;
++  final Color color;
++  const _GalleryIcon({required this.icon, required this.color});
++
++  @override
++  Widget build(BuildContext context) => Container(
++    width: 40,
++    height: 40,
++    decoration: BoxDecoration(
++      color: _galleryInk.withValues(alpha: .93),
++      borderRadius: BorderRadius.circular(9),
++      border: Border.all(color: color.withValues(alpha: .76)),
++    ),
++    child: Icon(icon, size: 22, color: color),
++  );
++}
++
++class _GalleryBanner extends StatelessWidget {
++  final String image;
++  final String label;
++  final String title;
++  final String description;
++  final Color accent;
++  final List<Widget> children;
++  const _GalleryBanner({
++    required this.image,
++    required this.label,
++    required this.title,
++    required this.description,
++    this.accent = _galleryLavender,
++    this.children = const [],
++  });
++
++  @override
++  Widget build(BuildContext context) => Material(
++    color: _galleryInk,
++    clipBehavior: Clip.antiAlias,
++    shape: RoundedRectangleBorder(
++      borderRadius: BorderRadius.circular(16),
++      side: const BorderSide(color: _galleryLine),
++    ),
++    child: Stack(
++      children: [
++        Positioned.fill(
++          child: Image.asset(
++            image,
++            fit: BoxFit.cover,
++            alignment: Alignment.centerRight,
++          ),
++        ),
++        const Positioned.fill(
++          child: DecoratedBox(
++            decoration: BoxDecoration(
++              gradient: LinearGradient(
++                colors: [
++                  Color(0xF1141527),
++                  Color(0xD0141527),
++                  Color(0x48141527),
++                ],
++                stops: [0, .54, 1],
++              ),
++            ),
++          ),
++        ),
++        Padding(
++          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
++          child: ConstrainedBox(
++            constraints: const BoxConstraints(maxWidth: 590, minHeight: 180),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              mainAxisAlignment: MainAxisAlignment.center,
++              children: [
++                Text(
++                  label.toUpperCase(),
++                  style: TextStyle(
++                    color: accent,
++                    letterSpacing: 1.9,
++                    fontWeight: FontWeight.w700,
++                    fontSize: 12,
++                  ),
++                ),
++                const SizedBox(height: 8),
++                Text(
++                  title,
++                  style: const TextStyle(
++                    color: Colors.white,
++                    fontSize: 35,
++                    height: 1.07,
++                    fontFamilyFallback: ['Georgia', 'serif'],
++                  ),
++                ),
++                const SizedBox(height: 10),
++                Text(description, style: const TextStyle(color: _galleryMuted)),
++                if (children.isNotEmpty) ...[
++                  const SizedBox(height: 20),
++                  Wrap(spacing: 10, runSpacing: 8, children: children),
++                ],
++              ],
++            ),
++          ),
++        ),
++      ],
++    ),
++  );
++}
++
++class _HouseDetails extends StatelessWidget {
++  final House house;
++  final Color color;
++  final IconData icon;
++  final List<DragonKind> dragons;
++  final bool isCurrentHouse;
++  final bool enablePlayback;
++  final VoidCallback onChoose;
++  const _HouseDetails({
++    required this.house,
++    required this.color,
++    required this.icon,
++    required this.dragons,
++    required this.isCurrentHouse,
++    required this.enablePlayback,
++    required this.onChoose,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final hatch = hatchingCinematicFor(house.element);
++    final adult = dragonIdleMediaFor(house.element);
++    final art = _houseArt(house);
++    return Scaffold(
++      backgroundColor: _galleryInk,
++      appBar: AppBar(title: Text('${house.id} · ${house.element}')),
++      body: SafeArea(
++        top: false,
++        child: SingleChildScrollView(
++          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
++          child: Center(
++            child: ConstrainedBox(
++              constraints: const BoxConstraints(maxWidth: 830),
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.stretch,
++                children: [
++                  _GalleryBanner(
++                    image: art,
++                    label: house.element,
++                    title: house.id,
++                    description: house.description,
++                    accent: color,
++                    children: [
++                      if (isCurrentHouse)
++                        const Chip(label: Text('Tu casa'))
++                      else
++                        _galleryPrimary(
++                          title: 'Elegir ${house.id}',
++                          icon: Icons.shield_outlined,
++                          onPressed: onChoose,
++                        ),
++                    ],
++                  ),
++                  const SizedBox(height: 22),
++                  Text(
++                    'Dragones',
++                    style: Theme.of(context).textTheme.titleLarge,
++                  ),
++                  const SizedBox(height: 10),
++                  if (dragons.isNotEmpty)
++                    ClipRRect(
++                      borderRadius: BorderRadius.circular(12),
++                      child: SizedBox(
++                        height: 165,
++                        child: Image.asset(
++                          art,
++                          fit: BoxFit.cover,
++                          alignment: const Alignment(0, -.18),
++                          semanticLabel:
++                              'Ilustración del dragón de ${house.id}',
++                        ),
++                      ),
++                    ),
++                  for (final (index, dragon) in dragons.indexed)
++                    ListTile(
++                      contentPadding: EdgeInsets.zero,
++                      leading: _GalleryIcon(
++                        icon: Icons.pets_outlined,
++                        color: color,
++                      ),
++                      title: Text(dragon.name),
++                      subtitle: Text(dragon.description),
++                      trailing: index == 0 && adult != null
++                          ? IconButton(
++                              tooltip: 'Ver vídeo de ${dragon.name}',
++                              icon: const Icon(Icons.play_circle_outline),
++                              onPressed: () => _previewGalleryVideo(
++                                context,
++                                title: dragon.name,
++                                media: adult,
++                                enablePlayback: enablePlayback,
++                              ),
++                            )
++                          : null,
++                    ),
++                  const SizedBox(height: 18),
++                  Text('Huevo', style: Theme.of(context).textTheme.titleLarge),
++                  const SizedBox(height: 10),
++                  ListTile(
++                    contentPadding: EdgeInsets.zero,
++                    leading: _GalleryIcon(
++                      icon: Icons.egg_outlined,
++                      color: color,
++                    ),
++                    title: Text('Huevo de ${house.element}'),
++                    subtitle: Text('${house.id} · Cinemática de eclosión'),
++                  ),
++                  if (hatch != null)
++                    Align(
++                      alignment: Alignment.centerLeft,
++                      child: _galleryPrimary(
++                        icon: Icons.play_arrow,
++                        title: 'Ver eclosión',
++                        onPressed: () => _previewGalleryVideo(
++                          context,
++                          title: 'Eclosión · ${house.id}',
++                          media: DragonIdleMedia(hatch.asset, art),
++                          enablePlayback: enablePlayback,
++                        ),
++                      ),
++                    ),
++                ],
++              ),
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++Future<void> _previewGalleryVideo(
++  BuildContext context, {
++  required String title,
++  required DragonIdleMedia media,
++  required bool enablePlayback,
++}) => showDialog<void>(
++  context: context,
++  builder: (context) => AlertDialog(
++    title: Text(title),
++    content: SizedBox(
++      width: 680,
++      child: SingleChildScrollView(
++        child: DragonIdleView(
++          media: media,
++          looping: false,
++          enablePlayback: enablePlayback,
++        ),
++      ),
++    ),
++    actions: [
++      TextButton(
++        onPressed: () => Navigator.pop(context),
++        child: const Text('Cerrar vídeo'),
++      ),
++    ],
++  ),
++);
+diff --git a/lib/house_test.dart b/lib/house_test.dart
+index 6b0ab56..1941476 100644
+--- a/lib/house_test.dart
++++ b/lib/house_test.dart
+@@ -178,6 +178,65 @@ const houseQuestions = <HouseQuestion>[
+   ]),
+ ];
+ 
++const quickHouseQuestions = <HouseQuestion>[
++  HouseQuestion('Llegas a Nexus por primera vez. ¿Dónde te gustaría empezar?', [
++    'En el lago, donde puedo sentir cómo cambia el agua.',
++    'En el invernadero, cuidando las plantas mágicas.',
++    'En el observatorio, compartiendo lo que descubra.',
++    'En la biblioteca, buscando sus rincones secretos.',
++    'En el patio de duelos, probando mi primer hechizo.',
++    'En la torre más alta, siguiendo las corrientes de viento.',
++  ]),
++  HouseQuestion('Tu dragón se inquieta antes de su primer vuelo. ¿Qué haces?', [
++    'Cambio el plan según lo que necesite en cada momento.',
++    'Practico con él poco a poco hasta que esté preparado.',
++    'Le transmito calma y animo al resto del grupo.',
++    'Observo en silencio para averiguar qué le preocupa.',
++    'Doy un primer paso con decisión para que se anime a seguirme.',
++    'Busco un lugar abierto donde pueda elegir su propia trayectoria.',
++  ]),
++  HouseQuestion('Una tormenta bloquea el sendero de regreso. ¿Qué propones?', [
++    'Encuentro otra ruta adaptándome al curso del agua.',
++    'Busco un lugar firme para esperar y cuidar al grupo.',
++    'Me aseguro de que todos sepan el plan y puedan ayudar.',
++    'Examino el relieve en busca de un paso oculto.',
++    'Tomo la iniciativa y coordino el regreso por un tramo seguro.',
++    'Subo a un mirador para observar hacia dónde se desplaza la tormenta.',
++  ]),
++  HouseQuestion('Encuentras un huevo sin identificar. ¿Qué te llama más la atención?', [
++    'Cómo cambia el color al tocarlo suavemente.',
++    'La textura de la cáscara y el lugar donde estaba protegido.',
++    'El resplandor que proyecta cuando me acerco.',
++    'La forma de las marcas que apenas se ven a contraluz.',
++    'El calor que desprende y el brillo que se mueve bajo la cáscara.',
++    'La brisa que se levanta a su alrededor aunque la sala esté cerrada.',
++  ]),
++  HouseQuestion('¿Qué cualidad quieres que tu dragón reconozca en ti?', [
++    'La intuición para comprender lo que siente.',
++    'La constancia con la que cumplo lo que prometo.',
++    'La generosidad para defender a quien lo necesita.',
++    'El ingenio para descubrir soluciones inesperadas.',
++    'La determinación para actuar cuando llega el momento.',
++    'La curiosidad para explorar y aprender juntos.',
++  ]),
++  HouseQuestion('¿Qué harías libre una tarde en la Academia?', [
++    'Explorar nuevas rutas junto al lago.',
++    'Volver al establo y cuidar del entorno de mi dragón.',
++    'Enseñar lo aprendido a los alumnos nuevos.',
++    'Descifrar un mensaje que nadie ha resuelto.',
++    'Probar una técnica nueva en el patio de entrenamiento.',
++    'Remontar una corriente con mi dragón para ver dónde nos lleva.',
++  ]),
++  HouseQuestion('Un hechizo sale mal en mitad de una práctica. ¿Cómo reaccionas?', [
++    'Improviso una solución con lo que tengo a mano.',
++    'Estabilizo la situación y retomo la práctica paso a paso.',
++    'Pido ayuda y cuento con claridad qué ha ocurrido.',
++    'Repaso los detalles para descubrir qué nos pasó por alto.',
++    'Actúo enseguida para detener el hechizo y me hago cargo de lo ocurrido.',
++    'Cambio de perspectiva y pruebo una forma distinta de lanzar el hechizo.',
++  ]),
++];
++
+ const _tieValues = <String>[
+   'Comprensión y adaptación', 'Constancia y lealtad',
+   'Justicia y esperanza', 'Independencia y profundidad',
+@@ -188,12 +247,12 @@ const _tieValues = <String>[
+ class HouseQuizSession {
+   final List<List<int>> order;
+   final List<int?> answers;
+-  HouseQuizSession({Random? random})
+-    : order = List.generate(houseQuestions.length, (_) {
++  HouseQuizSession({Random? random, List<HouseQuestion> questions = houseQuestions})
++    : order = List.generate(questions.length, (_) {
+         final indices = List<int>.generate(houseQuizIds.length, (i) => i);
+         return indices..shuffle(random);
+       }),
+-      answers = List<int?>.filled(houseQuestions.length, null);
++      answers = List<int?>.filled(questions.length, null);
+ 
+   bool get complete => answers.every((answer) => answer != null);
+   List<int> get scores {
+@@ -219,13 +278,19 @@ class HouseQuizSession {
+ class HouseSelectionTest extends StatefulWidget {
+   final GameContent content;
+   final String? currentHouseId;
+-  const HouseSelectionTest({super.key, required this.content, this.currentHouseId});
++  final List<HouseQuestion> questions;
++  const HouseSelectionTest({
++    super.key,
++    required this.content,
++    this.currentHouseId,
++    this.questions = houseQuestions,
++  });
+   @override
+   State<HouseSelectionTest> createState() => _HouseSelectionTestState();
+ }
+ 
+ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+-  HouseQuizSession session = HouseQuizSession();
++  late HouseQuizSession session = HouseQuizSession(questions: widget.questions);
+   final ScrollController scroll = ScrollController();
+   int step = 0;
+   int? winner;
+@@ -249,7 +314,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   void next() {
+     if (session.answers[step] == null) return;
+     setState(() {
+-      if (step < houseQuestions.length - 1) {
++      if (step < widget.questions.length - 1) {
+         step++;
+       } else if (session.complete) {
+         final leaders = session.leaders;
+@@ -275,7 +340,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   }
+   void restart() {
+     setState(() {
+-      session = HouseQuizSession();
++      session = HouseQuizSession(questions: widget.questions);
+       step = 0;
+       winner = null;
+       tie = false;
+@@ -352,18 +417,18 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+   );
+ 
+   Widget questionView() {
+-    final question = houseQuestions[step];
++    final question = widget.questions[step];
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+         Row(children: [
+           const Icon(Icons.auto_awesome_outlined, color: _gold),
+           const SizedBox(width: 8),
+-          Expanded(child: Text('Pregunta ${step + 1} de ${houseQuestions.length}', style: const TextStyle(color: _gold, fontWeight: FontWeight.w600))),
+-          Text('${session.answers.where((a) => a != null).length}/${houseQuestions.length}', style: const TextStyle(color: _muted)),
++          Expanded(child: Text('Pregunta ${step + 1} de ${widget.questions.length}', style: const TextStyle(color: _gold, fontWeight: FontWeight.w600))),
++          Text('${session.answers.where((a) => a != null).length}/${widget.questions.length}', style: const TextStyle(color: _muted)),
+         ]),
+         const SizedBox(height: 12),
+-        ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: session.answers.where((a) => a != null).length / houseQuestions.length, minHeight: 8, color: _gold, backgroundColor: _border)),
++        ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: session.answers.where((a) => a != null).length / widget.questions.length, minHeight: 8, color: _gold, backgroundColor: _border)),
+         const SizedBox(height: 25),
+         heading(question.prompt, 'Elige la respuesta que más te represente. No hay respuestas correctas o incorrectas.'),
+         const SizedBox(height: 22),
+@@ -374,7 +439,7 @@ class _HouseSelectionTestState extends State<HouseSelectionTest> {
+             OutlinedButton(onPressed: previous, child: const Text('Anterior')),
+             const SizedBox(width: 10),
+           ],
+-          Expanded(child: FilledButton(onPressed: session.answers[step] == null ? null : next, child: Text(step == houseQuestions.length - 1 ? 'Revelar mi afinidad' : 'Siguiente'))),
++          Expanded(child: FilledButton(onPressed: session.answers[step] == null ? null : next, child: Text(step == widget.questions.length - 1 ? 'Revelar mi afinidad' : 'Siguiente'))),
+         ]),
+       ],
+     );
+diff --git a/lib/main.dart b/lib/main.dart
+index d5e5fe0..85f1f70 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -13,6 +13,8 @@ part 'cloud_view.dart';
+ 
+ part 'expansion_views.dart';
+ 
++part 'house_gallery.dart';
++
+ const ink = Color(0xFF0E1714);
+ const panel = Color(0xFF192923);
+ const gold = Color(0xFFD4B77A);
+@@ -42,6 +44,7 @@ Future<void> main() async {
+       store: store,
+       warning: warning,
+       openHouseTest: Uri.base.queryParameters['ceremonia'] == '1',
++      openHouseGallery: Uri.base.queryParameters['vista'] == 'casas',
+     ),
+   );
+ }
+@@ -53,6 +56,7 @@ class NexusApp extends StatelessWidget {
+   final String? warning;
+   final bool enableCinematicPlayback;
+   final bool openHouseTest;
++  final bool openHouseGallery;
+   const NexusApp({
+     super.key,
+     required this.content,
+@@ -61,6 +65,7 @@ class NexusApp extends StatelessWidget {
+     this.warning,
+     this.enableCinematicPlayback = true,
+     this.openHouseTest = false,
++    this.openHouseGallery = false,
+   });
+ 
+   @override
+@@ -146,13 +151,15 @@ class NexusApp extends StatelessWidget {
+         ),
+       ),
+     ),
+-    home: openHouseTest
++    home: openHouseTest || openHouseGallery
+         ? NexusShell(
+             content: content,
+             startingState: state,
+             store: store,
+             warning: warning,
+-            openHouseTest: true,
++            openHouseTest: openHouseTest,
++            openHouseGallery: openHouseGallery,
++            enableCinematicPlayback: enableCinematicPlayback,
+           )
+         : NexusWelcome(
+             enablePlayback: enableCinematicPlayback,
+@@ -161,6 +168,7 @@ class NexusApp extends StatelessWidget {
+               startingState: state,
+               store: store,
+               warning: warning,
++              enableCinematicPlayback: enableCinematicPlayback,
+             ),
+           ),
+   );
+@@ -175,6 +183,7 @@ class Destination {
+ const destinations = [
+   Destination('inicio', 'Inicio', Icons.home_rounded),
+   Destination('casas', 'Casas elementales', Icons.shield_outlined),
++  Destination('cinematicas', 'Cinemáticas', Icons.movie_outlined),
+   Destination('clases', 'Clases de magia', Icons.auto_stories_outlined),
+   Destination('dragones', 'Dragones', Icons.pets_rounded),
+   Destination('criadero', 'Criadero e incubación', Icons.egg_outlined),
+@@ -198,6 +207,8 @@ class NexusShell extends StatefulWidget {
+   final ProgressStore store;
+   final String? warning;
+   final bool openHouseTest;
++  final bool openHouseGallery;
++  final bool enableCinematicPlayback;
+   const NexusShell({
+     super.key,
+     required this.content,
+@@ -205,6 +216,8 @@ class NexusShell extends StatefulWidget {
+     required this.store,
+     this.warning,
+     this.openHouseTest = false,
++    this.openHouseGallery = false,
++    this.enableCinematicPlayback = true,
+   });
+   @override
+   State<NexusShell> createState() => _NexusShellState();
+@@ -214,7 +227,7 @@ class _NexusShellState extends State<NexusShell> {
+   late GameState state = widget.startingState;
+   late String? storageWarning = widget.warning;
+   GameContent get content => widget.content;
+-  String page = 'inicio';
++  late String page = widget.openHouseGallery ? 'casas' : 'inicio';
+   bool _dragonCarePlaying = false;
+   String missionFilter = 'Todas', archiveFilter = 'Todos', archiveQuery = '';
+   final scaffoldKey = GlobalKey<ScaffoldState>();
+@@ -624,6 +637,7 @@ class _NexusShellState extends State<NexusShell> {
+ 
+   Widget currentPage() => switch (page) {
+     'casas' => housesView(),
++    'cinematicas' => cinematicsView(),
+     'clases' => Column(crossAxisAlignment: CrossAxisAlignment.stretch,children:[FilledButton.tonal(onPressed:()=>go('actividades'),child:const Text('Deberes y exámenes')),gap(14),lessonsView()]),
+     'dragones' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children:[FilledButton.tonal(onPressed:()=>go('criadero'),child:const Text('Criadero e incubación de huevos')),gap(14),dragonView()]),
+     'misiones' => Column(crossAxisAlignment: CrossAxisAlignment.stretch,children:[FilledButton.tonal(onPressed:()=>go('actividades'),child:const Text('Misiones diarias y logros')),gap(14),missionsView()]),
+@@ -684,7 +698,7 @@ class _NexusShellState extends State<NexusShell> {
+             children: [
+               Positioned.fill(
+                 child: Image.asset(
+-                  'assets/hero.webp',
++                  _galleryHero,
+                   fit: BoxFit.cover,
+                   alignment: Alignment.centerRight,
+                 ),
+@@ -740,6 +754,12 @@ class _NexusShellState extends State<NexusShell> {
+                           icon: const Icon(Icons.auto_awesome),
+                           label: const Text('Test de selección de casas'),
+                         ),
++                        if (house != null)
++                          OutlinedButton.icon(
++                            onPressed: () => go('casas'),
++                            icon: const Icon(Icons.shield_outlined),
++                            label: const Text('Explorar casas'),
++                          ),
+                         OutlinedButton(
+                           onPressed: () => go('atlas'),
+                           child: const Text('Explorar'),
+@@ -886,103 +906,14 @@ class _NexusShellState extends State<NexusShell> {
+         ),
+       );
+ 
+-  Widget housesView() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch,
+-    children: [
+-      pageHeading(
+-        'Elige tu casa elemental',
+-        'Seis caminos, seis afinidades. Descubre con cuál te identificas.',
+-        category: 'Casas de Nexus',
+-      ),
+-      surface(
+-        Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
+-          children: [
+-            symbol(Icons.auto_awesome_outlined, gold, size: 53),
+-            gap(14),
+-            headline('Ceremonia de los Seis', size: 26),
+-            gap(8),
+-            const Text('Responde 20 preguntas para descubrir tu afinidad elemental. El resultado solo cambiará tu casa si confirmas el juramento.'),
+-            gap(16),
+-            SizedBox(
+-              width: double.infinity,
+-              child: FilledButton.icon(
+-                onPressed: beginHouseTest,
+-                icon: const Icon(Icons.auto_awesome),
+-                label: Text(state.houseId == null ? 'Iniciar test de afinidad' : 'Hacer test de afinidad'),
+-              ),
+-            ),
+-          ],
+-        ),
+-        accent: gold.withValues(alpha: .6),
+-      ),
+-      gap(20),
+-      section('Explorar y elegir casas'),
+-      gap(10),
+-      grid(
+-        content.houses.map((h) {
+-          final color = houseColor(h);
+-          final chosen = state.houseId == h.id;
+-          return surface(
+-            Column(
+-              crossAxisAlignment: CrossAxisAlignment.start,
+-              children: [
+-                Row(
+-                  children: [
+-                    symbol(elementIcon(h.element), color, size: 53),
+-                    const Spacer(),
+-                    if (chosen) badge('Tu casa', color: color),
+-                  ],
+-                ),
+-                gap(12),
+-                label(h.element, color: color),
+-                gap(5),
+-                headline(h.id, size: 25),
+-                gap(8),
+-                Text(
+-                  h.description,
+-                  style: const TextStyle(fontSize: 15, height: 1.45),
+-                ),
+-                gap(17),
+-                SizedBox(
+-                  width: double.infinity,
+-                  child: chosen
+-                      ? OutlinedButton(
+-                          onPressed: null,
+-                          child: const Text('Casa elegida'),
+-                        )
+-                      : FilledButton.tonal(
+-                          onPressed: () => chooseHouse(h),
+-                          child: Text('Elegir ${h.id}'),
+-                        ),
+-                ),
+-              ],
+-            ),
+-            accent: chosen ? color : color.withValues(alpha: .42),
+-          );
+-        }).toList(),
+-        minWidth: 245,
+-        maxColumns: 3,
+-      ),
+-      gap(18),
+-      surface(
+-        Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
+-          children: [
+-            headline('El juramento de la Academia', size: 22),
+-            gap(8),
+-            const Text(
+-              'El espíritu, el arte y la fuerza guían a cada estudiante. «Animus, ars, et vis».',
+-            ),
+-          ],
+-        ),
+-      ),
+-    ],
+-  );
+-  Future<void> beginHouseTest() async {
++  Future<void> beginHouseTest({bool quick = false}) async {
+     final house = await Navigator.of(context).push<House>(
+       MaterialPageRoute<House>(
+-        builder: (_) => HouseSelectionTest(content: content, currentHouseId: state.houseId),
++        builder: (_) => HouseSelectionTest(
++          content: content,
++          currentHouseId: state.houseId,
++          questions: quick ? quickHouseQuestions : houseQuestions,
++        ),
+       ),
+     );
+     if (house != null && mounted) commit(state.selectHouse(house));
+diff --git a/pubspec.yaml b/pubspec.yaml
+index dfe2319..f893948 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -45,3 +45,4 @@ flutter:
+     - assets/Nexus_Luminaris_eclosion.mp4
+     - assets/Nexus_Noctharis_alimentar.mp4
+     - assets/Nexus_Noctharis_alimentar.jpg
++    - assets/casas/
+diff --git a/test/house_gallery_test.dart b/test/house_gallery_test.dart
+new file mode 100644
+index 0000000..484f5dc
+--- /dev/null
++++ b/test/house_gallery_test.dart
+@@ -0,0 +1,97 @@
++import 'dart:io';
++import 'dart:math';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nexus_academia/game.dart';
++import 'package:nexus_academia/house_test.dart';
++import 'package:nexus_academia/main.dart';
++import 'package:nexus_academia/storage.dart';
++
++void main() {
++  final content = GameContent.decode(
++    File('assets/content.json').readAsStringSync(),
++  );
++
++  test('El test rápido admite los seis resultados', () {
++    expect(quickHouseQuestions, hasLength(7));
++    for (final question in quickHouseQuestions) {
++      expect(question.options.toSet(), hasLength(houseQuizIds.length));
++    }
++    for (var index = 0; index < houseQuizIds.length; index++) {
++      final session = HouseQuizSession(
++        random: Random(5),
++        questions: quickHouseQuestions,
++      );
++      for (var step = 0; step < session.answers.length; step++) {
++        session.answers[step] = session.order[step].firstWhere(
++          (choice) => choice == index,
++        );
++      }
++      expect(session.complete, isTrue);
++      expect(session.leaders, [index]);
++    }
++  });
++
++  testWidgets('La galería móvil explora Aire y Fuego sin tocar la partida', (
++    tester,
++  ) async {
++    tester.view.physicalSize = const Size(390, 844);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetPhysicalSize);
++    addTearDown(tester.view.resetDevicePixelRatio);
++
++    final state = GameState(
++      name: 'Snake',
++      houseId: 'Terraris',
++      element: 'Tierra',
++      xp: 240,
++      coins: 25,
++    )..dragon = Dragon(type: 'esmeralda', name: 'Vhaeryx', bond: 100);
++    final store = MemoryProgressStore();
++    await store.write(state.encode());
++    final original = store.value;
++
++    await tester.pumpWidget(
++      NexusApp(
++        content: content,
++        state: state,
++        store: store,
++        openHouseGallery: true,
++        enableCinematicPlayback: false,
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('Elige tu casa elemental'), findsOneWidget);
++    expect(find.bySemanticsLabel('Explorar Aerys'), findsOneWidget);
++
++    for (final (house, dragon) in [
++      ('Aerys', 'Celeste'),
++      ('Ignaris', 'Carmesí'),
++    ]) {
++      final card = find.bySemanticsLabel('Explorar $house');
++      await tester.ensureVisible(card);
++      await tester.tap(card);
++      await tester.pumpAndSettle();
++      expect(find.text(dragon), findsOneWidget);
++      final preview = find.text('Ver eclosión');
++      await tester.ensureVisible(preview);
++      await tester.tap(preview);
++      await tester.pumpAndSettle();
++      expect(find.text('Eclosión · $house'), findsOneWidget);
++      await tester.tap(find.text('Cerrar vídeo'));
++      await tester.pumpAndSettle();
++      await tester.pageBack();
++      await tester.pumpAndSettle();
++      expect(store.value, original);
++    }
++
++    final quick = find.text('Test rápido · 7 preguntas');
++    await tester.ensureVisible(quick);
++    await tester.tap(quick);
++    await tester.pumpAndSettle();
++    expect(find.text('Pregunta 1 de 7'), findsOneWidget);
++    expect(store.value, original);
++    expect(state.dragon?.bond, 100);
++  });
++}
