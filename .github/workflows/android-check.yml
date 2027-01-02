@@ -23,7 +23,7 @@ jobs:
         working-directory: Nexus_RPG_Flutter
         run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
 
-      - name: Incorporar cinemáticas de eclosión
+      - name: Incorporar cinemáticas de dragones
         working-directory: Nexus_RPG_Flutter
         shell: bash
         run: |
@@ -33,6 +33,11 @@ jobs:
           test -s assets/Nexus_Ignaris_eclosion.mp4
           cp "$GITHUB_WORKSPACE/media/Nexus_Terraris_eclosion.mp4" assets/Nexus_Terraris_eclosion.mp4
           test -s assets/Nexus_Terraris_eclosion.mp4
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/dragon-idle.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.mp4" assets/Nexus_Ignaris_dragon_adulto.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_dragon_adulto.jpg" assets/Nexus_Ignaris_dragon_adulto.jpg
+          test -s assets/Nexus_Ignaris_dragon_adulto.mp4
+          test -s assets/Nexus_Ignaris_dragon_adulto.jpg
 
       - uses: actions/setup-java@v4
         with:
