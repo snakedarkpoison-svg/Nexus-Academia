@@ -93,6 +93,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_volar.jpg" assets/Nexus_Ignaris_volar.jpg
           test -s assets/Nexus_Ignaris_volar.mp4
           test -s assets/Nexus_Ignaris_volar.jpg
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/elemental-hatching.patch"
+          cp "$GITHUB_WORKSPACE/media/Nexus_Aerys_eclosion.mp4" assets/Nexus_Aerys_eclosion.mp4
+          test -s assets/Nexus_Aerys_eclosion.mp4
 
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
