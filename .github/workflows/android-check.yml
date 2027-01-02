@@ -23,7 +23,7 @@ jobs:
         working-directory: Nexus_RPG_Flutter
         run: patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/house-test.patch"
 
-      - name: Incorporar eclosión de Ignaris
+      - name: Incorporar cinemáticas de eclosión
         working-directory: Nexus_RPG_Flutter
         shell: bash
         run: |
@@ -31,6 +31,8 @@ jobs:
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/patches/ignaris-hatching.patch"
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_eclosion.mp4" assets/Nexus_Ignaris_eclosion.mp4
           test -s assets/Nexus_Ignaris_eclosion.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Terraris_eclosion.mp4" assets/Nexus_Terraris_eclosion.mp4
+          test -s assets/Nexus_Terraris_eclosion.mp4
 
       - uses: actions/setup-java@v4
         with:
