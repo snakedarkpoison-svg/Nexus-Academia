@@ -1,9 +1,9 @@
 diff --git a/lib/house_gallery.dart b/lib/house_gallery.dart
 new file mode 100644
-index 0000000..517faf9
+index 0000000..c1ec63a
 --- /dev/null
 +++ b/lib/house_gallery.dart
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,513 @@
 +part of 'main.dart';
 +
 +const _galleryInk = Color(0xFF151522);
@@ -377,7 +377,14 @@ index 0000000..517faf9
 +    final art = _houseArt(house);
 +    return Scaffold(
 +      backgroundColor: _galleryInk,
-+      appBar: AppBar(title: Text('${house.id} · ${house.element}')),
++      appBar: AppBar(
++        leading: IconButton(
++          tooltip: 'Volver a las casas',
++          icon: const Icon(Icons.arrow_back),
++          onPressed: () => Navigator.of(context).maybePop(),
++        ),
++        title: Text('${house.id} · ${house.element}'),
++      ),
 +      body: SafeArea(
 +        top: false,
 +        child: SingleChildScrollView(
@@ -917,7 +924,7 @@ index dfe2319..f893948 100644
 +    - assets/casas/
 diff --git a/test/house_gallery_test.dart b/test/house_gallery_test.dart
 new file mode 100644
-index 0000000..484f5dc
+index 0000000..4455dfe
 --- /dev/null
 +++ b/test/house_gallery_test.dart
 @@ -0,0 +1,97 @@
@@ -1004,7 +1011,7 @@ index 0000000..484f5dc
 +      expect(find.text('Eclosión · $house'), findsOneWidget);
 +      await tester.tap(find.text('Cerrar vídeo'));
 +      await tester.pumpAndSettle();
-+      await tester.pageBack();
++        await tester.tap(find.byTooltip('Volver a las casas'));
 +      await tester.pumpAndSettle();
 +      expect(store.value, original);
 +    }
