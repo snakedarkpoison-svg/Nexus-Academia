@@ -43,6 +43,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_acariciar.jpg" assets/Nexus_Ignaris_acariciar.jpg
           test -s assets/Nexus_Ignaris_acariciar.mp4
           test -s assets/Nexus_Ignaris_acariciar.jpg
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.mp4" assets/Nexus_Ignaris_alimentar.mp4
+          cp "$GITHUB_WORKSPACE/media/Nexus_Ignaris_alimentar.jpg" assets/Nexus_Ignaris_alimentar.jpg
+          test -s assets/Nexus_Ignaris_alimentar.mp4
+          test -s assets/Nexus_Ignaris_alimentar.jpg
 
       - uses: actions/setup-java@v4
         with:
